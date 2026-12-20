@@ -8,7 +8,7 @@
 		{ href: '/painel', label: 'Hoje', icon: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5' },
 		{ href: '/painel/agenda', label: 'Agenda', icon: 'M4 5h16M4 12h16M4 19h10' },
 		{ href: '/painel/alunos', label: 'Alunos', icon: 'M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8zM4 21c1-5 15-5 16 0' },
-		{ href: '/painel/financeiro', label: 'Financeiro', icon: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5z' },
+		{ href: '/painel/financeiro', label: 'Pagamentos', icon: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5z' },
 		{ href: '/painel/config', label: 'Meu link', icon: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1' }
 	];
 	const current = (href: string) =>
@@ -42,6 +42,7 @@
 		<a href={t.href} aria-current={current(t.href) ? 'page' : undefined}>
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
 			{t.label}
+			{#if t.href === '/painel/financeiro' && data.me.toConfirm}<i class="badge" aria-label="{data.me.toConfirm} a confirmar">{data.me.toConfirm}</i>{/if}
 		</a>
 	{/each}
 </nav>
@@ -53,5 +54,7 @@
 	.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 10px; min-height: 56px; font-size: 12px; color: var(--mut); text-decoration: none; }
 	.tabs a[aria-current='page'] { color: var(--ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--y); }
 	.tabs svg { width: 22px; height: 22px; }
+	.tabs a { position: relative; }
+	.badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--warn); color: #fff; font-style: normal; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
 	@media (min-width: 760px) { .tabs { max-width: 720px; margin: 0 auto; border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; } }
 </style>

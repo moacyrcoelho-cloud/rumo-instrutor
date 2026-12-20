@@ -59,7 +59,7 @@
 {#each data.next as l (l.id)}<LessonCard {l} instructor={data.name} showDay />{:else}<p class="mut">Nenhuma aula amanhã.</p>{/each}
 
 {#if data.pending.length}
-	<h2>Pix a confirmar</h2>
+	<div class="row"><h2>Pix a confirmar</h2><a class="sm" href="/painel/financeiro">Ver em Pagamentos</a></div>
 	{#each data.pending as p (p.id)}
 		<div class="card">
 			<div class="row"><div><b>{p.name}</b><div class="mut">{p.package_name} · {fmtPhone(p.phone)}</div></div><b>{brl(p.price_cents)}</b></div>
@@ -69,7 +69,7 @@
 				<p class="mut" style="margin-top:6px">Se não pagar, a reserva vence às {p.deadline.time}{p.deadline.date !== data.now.date ? ` de ${fmtDay(p.deadline.date)}` : ''} e os horários voltam a ficar livres.</p>
 			{/if}
 			<div class="row start" style="margin-top:8px">
-				<form method="POST" action="?/pago" use:enhance><input type="hidden" name="compra" value={p.id} /><button class="sm">Confirmar recebimento</button></form>
+				<form method="POST" action="?/pago" use:enhance><input type="hidden" name="compra" value={p.id} /><button class="sm">Pix recebido</button></form>
 				<a class="sm wa" target="_blank" rel="noopener" href={waLink(p.phone, chargeText(p.name, data.name, p.price_cents, p.package_name, `${data.origin}/${data.slug}/pagar/${p.token}`))}>Cobrar</a>
 			</div>
 		</div>
