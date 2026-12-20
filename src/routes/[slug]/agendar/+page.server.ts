@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { getDB, type Package } from '#lib/server/db.ts';
-import { availability, bookPackage, chosenLessons, instructorBySlug, SlotTakenError, upsertStudent } from '#lib/server/repo.ts';
+import { availability, bookPackage, chosenLessons, instructorBySlug, isBlocked, SlotTakenError, upsertStudent } from '#lib/server/repo.ts';
 import { bookableDays } from '#lib/slots.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -18,7 +18,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const a = await availability(db, inst);
 	return {
 		pkg: { id: pkg.id, name: pkg.name, lessons: pkg.lessons, price_cents: pkg.price_cents },
-		days: bookableDays(a.schedule, a.taken, a.blocks, a.now)
+		days: bookableDays(a.schedule, a.taken, a.blocks, a.now, a.dur),
+		cash: !!inst.accept_cash
 	};
 };
 
@@ -35,13 +36,15 @@ export const actions: Actions = {
 			guardian_name: String(f.get('resp_nome') ?? '').trim().slice(0, 80),
 			guardian_phone: String(f.get('resp_telefone') ?? ''),
 			chosen: f.getAll('aula').map(String),
-			pkg: String(f.get('pacote') ?? '')
+			pkg: String(f.get('pacote') ?? ''),
+			method: inst.accept_cash && f.get('pagamento') === 'dinheiro' ? ('cash' as const) : ('pix' as const)
 		};
 		if (f.get('site')) return fail(400, { ...values, error: 'Não foi possível agendar.' }); // armadilha para robôs
 		if (values.name.length < 3) return fail(400, { ...values, error: 'Digite seu nome completo.' });
 		if (!cleanPhone(values.phone)) return fail(400, { ...values, error: 'Digite seu WhatsApp com DDD.' });
 		if (values.guardian_phone && !cleanPhone(values.guardian_phone))
 			return fail(400, { ...values, error: 'O WhatsApp do responsável precisa ter DDD.' });
+		if (await isBlocked(db, inst.id, values.phone)) return fail(403, { ...values, error: `Para marcar aulas, fale com ${inst.name.split(' ')[0]} pelo WhatsApp.` });
 		const pkg = await db
 			.prepare('SELECT * FROM packages WHERE id = ? AND instructor_id = ? AND active = 1')
 			.bind(values.pkg, inst.id)
@@ -59,7 +62,7 @@ export const actions: Actions = {
 		});
 		let t: string;
 		try {
-			t = await bookPackage(db, inst, student, pkg, picked.list, values.name);
+			t = await bookPackage(db, inst, student, pkg, picked.list, values.name, values.method);
 		} catch (e) {
 			if (e instanceof SlotTakenError)
 				return fail(409, { ...values, error: 'Um dos horários acabou de ser ocupado. Escolha outro.' });

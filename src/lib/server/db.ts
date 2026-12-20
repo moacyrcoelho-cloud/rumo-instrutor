@@ -22,6 +22,8 @@ export type Instructor = {
 	trial_ends: string | null;
 	schedule: string;
 	lesson_minutes: number;
+	gap_minutes: number;
+	accept_cash: number;
 	photo: string;
 	photo_v: number;
 	credential: string;
@@ -52,6 +54,7 @@ export type Student = {
 	notes: string;
 	skills: string;
 	token: string;
+	blocked?: number;
 	created_at: string;
 };
 
@@ -70,6 +73,9 @@ export type Purchase = {
 	buyer_name: string;
 	lesson_date: string;
 	lesson_time: string;
+	claimed_at: string | null;
+	method: 'pix' | 'cash';
+	expired: number;
 };
 
 export type Lesson = {

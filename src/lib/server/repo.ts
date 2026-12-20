@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { D1Database } from '@cloudflare/workers-types';
 import { addDays, nowIn } from '#lib/dates.ts';
-import { freeSlots, BOOKING_DAYS, type Schedule, type Taken } from '#lib/slots.ts';
+import { freeSlots, overlaps, BOOKING_DAYS, type Schedule, type Taken } from '#lib/slots.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
 import { id, parseJSON, studentBalance, token, type Instructor, type Lesson, type Package, type Student } from './db';
 
@@ -39,16 +39,48 @@ export async function takenAndBlocks(db: D1Database, instructorId: string, from:
 	return { taken: taken.results as Taken, blocks: blocks.results as Taken };
 }
 
+/** Prazo para pagar uma reserva feita pela página pública, em horas. */
+export const HOLD_HOURS = 2;
+let lastExpire = 0;
+
+/**
+ * Reserva com Pix não pago e sem "Já paguei" vence depois de HOLD_HOURS: a compra é cancelada
+ * e as aulas marcadas com ela voltam a ficar livres. Só vale para quem tem chave Pix cadastrada
+ * (sem chave, o pagamento é combinado no WhatsApp). Roda no máximo uma vez por minuto.
+ */
+export async function expireHolds(db: D1Database) {
+	if (Date.now() - lastExpire < 60_000) return;
+	lastExpire = Date.now();
+	await db.batch([
+		db.prepare(
+			`UPDATE purchases SET status = 'cancelled', expired = 1
+			 WHERE status = 'pending' AND method = 'pix' AND claimed_at IS NULL AND created_at < datetime('now', '-${HOLD_HOURS} hours')
+			 AND EXISTS (SELECT 1 FROM lessons l WHERE l.purchase_id = purchases.id)
+			 AND instructor_id IN (SELECT id FROM instructors WHERE pix_key != '')`
+		),
+		db.prepare(
+			`UPDATE lessons SET status = 'cancelled'
+			 WHERE status = 'scheduled' AND purchase_id IN (SELECT id FROM purchases WHERE expired = 1)`
+		)
+	]);
+}
+
+/** Hora local (HH:MM) e data em que uma reserva vence. */
+export function holdDeadline(inst: Instructor, createdAtUtc: string) {
+	const at = new Date(createdAtUtc.replace(' ', 'T') + 'Z');
+	return nowIn(inst.tz, new Date(at.getTime() + HOLD_HOURS * 3600_000));
+}
+
 /** Horários livres agora, para os próximos dias. */
 export async function availability(db: D1Database, inst: Instructor) {
 	const n = now(inst);
 	const { taken, blocks } = await takenAndBlocks(db, inst.id, n.date, addDays(n.date, BOOKING_DAYS));
-	return { now: n, taken, blocks, schedule: scheduleOf(inst) };
+	return { now: n, taken, blocks, schedule: scheduleOf(inst), dur: inst.lesson_minutes || 50 };
 }
 
 export async function isSlotFree(db: D1Database, inst: Instructor, date: string, time: string) {
 	const a = await availability(db, inst);
-	return freeSlots(a.schedule, date, a.taken, a.blocks, a.now).includes(time);
+	return freeSlots(a.schedule, date, a.taken, a.blocks, a.now, a.dur).includes(time);
 }
 
 export class SlotTakenError extends Error {}
@@ -58,6 +90,17 @@ function isUniqueError(e: unknown) {
 }
 
 /** Acha o aluno pelo telefone ou cria um novo. */
+/** O instrutor bloqueou esse WhatsApp? Aluno bloqueado não marca nem entra na lista de espera pela página. */
+export async function isBlocked(db: D1Database, instructorId: string, rawPhone: string) {
+	const phone = cleanPhone(rawPhone);
+	if (!phone) return false;
+	const r = await db
+		.prepare('SELECT blocked FROM students WHERE instructor_id = ? AND phone = ?')
+		.bind(instructorId, phone)
+		.first<{ blocked: number }>();
+	return !!r?.blocked;
+}
+
 export async function upsertStudent(
 	db: D1Database,
 	instructorId: string,
@@ -106,8 +149,11 @@ export function chosenLessons(f: FormData, a: Awaited<ReturnType<typeof availabi
 	const list = [...new Set(raw)].sort().map((s) => ({ date: s.slice(0, 10), time: s.slice(11) }));
 	if (!list.length) return { error: 'Escolha pelo menos um horário.' };
 	if (list.length > max) return { error: `Escolha no máximo ${max} ${max === 1 ? 'aula' : 'aulas'}.` };
-	for (const l of list) {
-		if (!freeSlots(a.schedule, l.date, a.taken, a.blocks, a.now).includes(l.time))
+	for (const [i, l] of list.entries()) {
+		const prev = list[i - 1];
+		if (prev && prev.date === l.date && overlaps(prev.time, l.time, a.dur))
+			return { error: `As aulas das ${prev.time} e das ${l.time} se sobrepõem. Escolha só uma delas.` };
+		if (!freeSlots(a.schedule, l.date, a.taken, a.blocks, a.now, a.dur).includes(l.time))
 			return { error: `O horário de ${l.date.split('-').reverse().slice(0, 2).join('/')} às ${l.time} acabou de ser ocupado. Escolha outro.` };
 	}
 	return { list };
@@ -120,7 +166,8 @@ export async function bookPackage(
 	student: Student & { isNew: boolean },
 	pkg: Package,
 	lessons: { date: string; time: string }[],
-	buyerName: string
+	buyerName: string,
+	method: 'pix' | 'cash' = 'pix'
 ): Promise<string> {
 	const purchaseToken = token();
 	const purchaseId = id();
@@ -129,10 +176,10 @@ export async function bookPackage(
 		await db.batch([
 			db
 				.prepare(
-					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token, show_link, buyer_name, lesson_date, lesson_time)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token, show_link, buyer_name, lesson_date, lesson_time, method)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 				)
-				.bind(purchaseId, inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, purchaseToken, student.isNew ? 1 : 0, buyerName, first.date, first.time),
+				.bind(purchaseId, inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, purchaseToken, student.isNew ? 1 : 0, buyerName, first.date, first.time, method),
 			...lessons.map((l) =>
 				db
 					.prepare('INSERT INTO lessons (id, instructor_id, student_id, date, time, purchase_id) VALUES (?, ?, ?, ?, ?, ?)')
@@ -210,7 +257,7 @@ export async function claimOffer(db: D1Database, inst: Instructor, offer: Offer,
 		.prepare('SELECT * FROM waitlist WHERE id = ? AND instructor_id = ?')
 		.bind(waitlistId, inst.id)
 		.first<{ id: string; name: string; phone: string; student_id: string | null }>();
-	if (!w) return { result: 'taken' as const };
+	if (!w || (await isBlocked(db, inst.id, w.phone))) return { result: 'taken' as const };
 	const student = await upsertStudent(db, inst.id, { name: w.name, phone: w.phone });
 	try {
 		await bookLesson(db, inst, student.id, offer.date, offer.time);

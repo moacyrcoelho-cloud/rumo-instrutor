@@ -3,6 +3,7 @@ import { getDB } from '#lib/server/db.ts';
 import { now, requireInstructor, scheduleOf } from '#lib/server/repo.ts';
 import { addDays, isDate, isTime, weekday } from '#lib/dates.ts';
 import { lessonActions } from '../actions';
+import { overlaps } from '#lib/slots.ts';
 import type { DayLesson } from '../+page.server';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -29,6 +30,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		db.prepare('SELECT date, time FROM blocks WHERE instructor_id = ? AND date BETWEEN ? AND ?').bind(inst.id, start, end)
 	]);
 	const sched = scheduleOf(inst);
+	const dur = inst.lesson_minutes || 50;
 	const L = lessons.results as DayLesson[];
 	const B = blocks.results as { date: string; time: string }[];
 	const days = Array.from({ length: 7 }, (_, i) => {
@@ -36,13 +38,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		const dayLessons = L.filter((l) => l.date === date);
 		const blockedAll = B.some((b) => b.date === date && b.time === '*');
 		const base = sched[String(weekday(date))] ?? [];
-		const busy = new Set([...dayLessons.filter((l) => l.status !== 'missed').map((l) => l.time), ...B.filter((b) => b.date === date).map((b) => b.time)]);
+		const busy = [...dayLessons.filter((l) => l.status !== 'missed').map((l) => l.time), ...B.filter((b) => b.date === date && b.time !== '*').map((b) => b.time)];
 		return {
 			date,
 			lessons: dayLessons,
 			blockedAll,
 			blockedTimes: B.filter((b) => b.date === date && b.time !== '*').map((b) => b.time),
-			free: blockedAll ? [] : base.filter((t) => !busy.has(t))
+			free: blockedAll ? [] : base.filter((t) => !busy.some((b) => overlaps(t, b, dur)))
 		};
 	});
 	return { days, start, prev: addDays(start, -7), next: addDays(start, 7), today: n.date, name: inst.name };

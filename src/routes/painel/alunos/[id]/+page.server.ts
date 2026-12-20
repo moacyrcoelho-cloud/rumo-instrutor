@@ -5,6 +5,7 @@ import { addDays, isDate, isTime, weekStart } from '#lib/dates.ts';
 import { MAX_LEVEL, readiness, SKILLS, weakSkills } from '#lib/skills.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
 import { lessonActions } from '../../actions';
+import { endTime, overlaps } from '#lib/slots.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 async function getStudent(instructorId: string, sid: string) {
@@ -31,7 +32,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	return {
 		student: {
 			id: s.id, name: s.name, phone: s.phone, has_ladv: !!s.has_ladv, notes: s.notes,
-			guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, link: `${url.origin}/a/${s.token}`
+			guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, link: `${url.origin}/a/${s.token}`,
+			blocked: !!s.blocked, missed: L.filter((l) => l.status === 'missed').length
 		},
 		levels,
 		skills: SKILLS,
@@ -53,6 +55,16 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 export const actions: Actions = {
 	...lessonActions,
+	bloquear: async ({ request, locals, params }) => {
+		const inst = requireInstructor(locals);
+		const s = await getStudent(inst.id, params.id);
+		const on = (await request.formData()).get('on') === '1';
+		const db = getDB();
+		await db.prepare('UPDATE students SET blocked = ? WHERE id = ?').bind(on ? 1 : 0, s.id).run();
+		// Bloqueado sai da lista de espera, para não receber aviso de vaga.
+		if (on) await db.prepare('UPDATE waitlist SET active = 0 WHERE instructor_id = ? AND phone = ?').bind(inst.id, s.phone).run();
+		return { ok: on ? 'Aluno bloqueado. Ele não consegue mais marcar aulas pela sua página.' : 'Aluno desbloqueado.' };
+	},
 	anotar: async ({ request, locals }) => {
 		const inst = requireInstructor(locals);
 		const f = await request.formData();
@@ -100,6 +112,14 @@ export const actions: Actions = {
 		const time = String(f.get('hora'));
 		if (!isDate(date) || !isTime(time)) return fail(400, { error: 'Escolha data e hora.' });
 		if (date < addDays(now(inst).date, -60)) return fail(400, { error: 'Data muito antiga.' });
+		const dur = inst.lesson_minutes || 50;
+		const clash = (
+			await getDB()
+				.prepare(`SELECT time FROM lessons WHERE instructor_id = ? AND date = ? AND status IN ('scheduled','done') ORDER BY time`)
+				.bind(inst.id, date)
+				.all<{ time: string }>()
+		).results.find((l) => overlaps(l.time, time, dur));
+		if (clash) return fail(409, { error: `Você já tem aula às ${clash.time} nesse dia, e ela vai até as ${endTime(clash.time, dur)}.` });
 		try {
 			await bookLesson(getDB(), inst, s.id, date, time);
 		} catch (e) {

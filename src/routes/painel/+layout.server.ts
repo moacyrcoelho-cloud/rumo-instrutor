@@ -8,5 +8,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 	if (!inst) redirect(303, '/entrar');
 	if (!inst.slug && url.pathname !== '/painel/config') redirect(303, '/painel/config?novo=1');
 	const active = inst.plan === 'trial' ? await activeStudentCount(getDB(), inst) : null;
-	return { me: { name: inst.name, slug: inst.slug, plan: inst.plan, active, free: FREE_STUDENTS, email: inst.email } };
+	const toConfirm =
+		(await getDB().prepare(`SELECT COUNT(*) AS n FROM purchases WHERE instructor_id = ? AND status = 'pending'`).bind(inst.id).first<{ n: number }>())?.n ?? 0;
+	return { me: { name: inst.name, slug: inst.slug, plan: inst.plan, active, free: FREE_STUDENTS, email: inst.email, toConfirm } };
 };

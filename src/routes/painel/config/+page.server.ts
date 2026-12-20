@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		novo: url.searchParams.has('novo') || !inst.slug,
 		inst: {
 			name: inst.name, slug: inst.slug ?? '', phone: inst.phone, city: inst.city, state: inst.state, car: inst.car, bio: inst.bio,
-			pix_key: inst.pix_key, pix_name: inst.pix_name, pix_city: inst.pix_city, plan: inst.plan, lesson_minutes: inst.lesson_minutes,
+			pix_key: inst.pix_key, pix_name: inst.pix_name, pix_city: inst.pix_city, plan: inst.plan, lesson_minutes: inst.lesson_minutes, gap_minutes: inst.gap_minutes, accept_cash: !!inst.accept_cash,
 			credential: inst.credential, since_year: inst.since_year, approved: inst.approved, photo: inst.photo ? `/foto/${inst.slug}?v=${inst.photo_v}` : ''
 		},
 		schedule: scheduleOf(inst),
@@ -94,7 +94,7 @@ export const actions: Actions = {
 			await getDB().prepare("UPDATE instructors SET photo = '', photo_v = ? WHERE id = ?").bind(Date.now(), inst.id).run();
 			return { section: 'foto', ok: 'Foto removida.' };
 		}
-		if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 300_000)
+		if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 400_000)
 			return fail(400, { section: 'foto', error: 'Não deu para usar essa imagem. Tente outra foto.' });
 		await getDB().prepare('UPDATE instructors SET photo = ?, photo_v = ? WHERE id = ?').bind(data.slice(data.indexOf(',') + 1), Date.now(), inst.id).run();
 		return { section: 'foto', ok: 'Foto salva.' };
@@ -105,8 +105,8 @@ export const actions: Actions = {
 		const key = normalizePixKey(String(f.get('chave') ?? ''));
 		if (key.length < 5 || key.length > 77) return fail(400, { section: 'pix', error: 'Confira a chave Pix.' });
 		await getDB()
-			.prepare('UPDATE instructors SET pix_key = ?, pix_name = ?, pix_city = ? WHERE id = ?')
-			.bind(key, String(f.get('titular') ?? '').trim().slice(0, 60), String(f.get('cidade_pix') ?? '').trim().slice(0, 40), inst.id)
+			.prepare('UPDATE instructors SET pix_key = ?, pix_name = ?, pix_city = ?, accept_cash = ? WHERE id = ?')
+			.bind(key, String(f.get('titular') ?? '').trim().slice(0, 60), String(f.get('cidade_pix') ?? '').trim().slice(0, 40), f.get('dinheiro') === 'on' ? 1 : 0, inst.id)
 			.run();
 		return { section: 'pix', ok: 'Chave Pix salva. Faça um Pix de teste de R$ 1 para conferir se cai na sua conta.' };
 	},
@@ -119,7 +119,15 @@ export const actions: Actions = {
 			if (times.length) sched[String(d)] = times;
 		}
 		if (!Object.keys(sched).length) return fail(400, { section: 'horarios', error: 'Cadastre pelo menos um horário.' });
-		await getDB().prepare('UPDATE instructors SET schedule = ? WHERE id = ?').bind(JSON.stringify(sched), inst.id).run();
+		// Sem os campos (formulário antigo), mantém o que já estava salvo.
+		const dur = f.has('duracao') ? Number(f.get('duracao')) : inst.lesson_minutes || 50;
+		const gap = f.has('intervalo') ? Number(f.get('intervalo')) : (inst.gap_minutes ?? 10);
+		if (!Number.isInteger(dur) || dur < 20 || dur > 180) return fail(400, { section: 'horarios', error: 'A duração da aula precisa ficar entre 20 e 180 minutos.' });
+		if (!Number.isInteger(gap) || gap < 0 || gap > 60) return fail(400, { section: 'horarios', error: 'O intervalo precisa ficar entre 0 e 60 minutos.' });
+		await getDB()
+			.prepare('UPDATE instructors SET schedule = ?, lesson_minutes = ?, gap_minutes = ? WHERE id = ?')
+			.bind(JSON.stringify(sched), dur, gap, inst.id)
+			.run();
 		return { section: 'horarios', ok: 'Horários salvos.' };
 	},
 	pacote: async ({ request, locals }) => {

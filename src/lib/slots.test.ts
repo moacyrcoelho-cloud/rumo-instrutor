@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookableDays, freeSlots, parseTimes } from './slots';
+import { bookableDays, buildTimes, endTime, freeSlots, parseTimes } from './slots';
 import { addDays, fmtDay, weekStart, weekday } from './dates';
 import { readiness } from './skills';
 
@@ -29,6 +29,18 @@ describe('horários', () => {
 		const days = bookableDays(sched, [], [], now);
 		expect(days[0]).toEqual({ date: '2026-12-21', slots: ['14:00'] });
 		expect(days[1].date).toBe('2026-12-23');
+	});
+	it('monta horários fora da hora cheia', () => {
+		expect(buildTimes('07:30', '12:00', 50, 10)).toEqual(['07:30', '08:30', '09:30', '10:30']);
+		expect(buildTimes('07:30', '10:00', 50, 0)).toEqual(['07:30', '08:20', '09:10']);
+		expect(buildTimes('13:00', '13:30', 50, 10)).toEqual([]);
+		expect(endTime('07:30', 50)).toBe('08:20');
+	});
+	it('aula que se sobrepõe ocupa o horário', () => {
+		const s = { '1': ['07:30', '08:20', '09:10'] };
+		// aula antiga às 08:00 (grade de hora cheia) bloqueia 07:30 e 08:20, não 09:10
+		expect(freeSlots(s, '2026-12-28', [{ date: '2026-12-28', time: '08:00' }], [], now, 50)).toEqual(['09:10']);
+		expect(freeSlots(s, '2026-12-28', [], [{ date: '2026-12-28', time: '07:30' }], now, 50)).toEqual(['08:20', '09:10']);
 	});
 	it('entende horários digitados', () => {
 		expect(parseTimes('7, 8:00; 14h 9:30 25:00 8')).toEqual(['07:00', '08:00', '09:30', '14:00']);

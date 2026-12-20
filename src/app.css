@@ -56,6 +56,7 @@ textarea { min-height: 80px; }
 .meter i { display: block; height: 100%; background: var(--y); }
 .err { background: #fde3d4; color: #8a3410; padding: 10px 12px; border-radius: 10px; margin: 10px 0; font-weight: 600; }
 .okmsg { background: #d8f2e2; color: #0f5e33; padding: 10px 12px; border-radius: 10px; margin: 10px 0; font-weight: 600; }
+.warnmsg { background: #fff1c2; color: #6b4a00; padding: 10px 12px; border-radius: 10px; margin: 10px 0; }
 .pix { font-family: ui-monospace, monospace; font-size: 13px; word-break: break-all; background: var(--soft); padding: 10px; border-radius: 10px; border: 1px dashed var(--y); }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
 .chips a { flex: none; width: 62px; min-height: 64px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-decoration: none; text-align: center; font-size: 13px; padding-top: 8px; }

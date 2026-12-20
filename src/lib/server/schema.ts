@@ -145,5 +145,20 @@ export const MIGRATIONS: string[][] = [
 	[
 		// Aula marcada junto com uma compra (para liberar os horários se a compra for cancelada).
 		`ALTER TABLE lessons ADD COLUMN purchase_id TEXT`
+	],
+	[
+		// Aluno tocou em "Já paguei": a reserva não vence mais sozinha.
+		`ALTER TABLE purchases ADD COLUMN claimed_at TEXT`,
+		`ALTER TABLE purchases ADD COLUMN expired INTEGER NOT NULL DEFAULT 0`
+	],
+	[
+		// Intervalo entre aulas, usado para montar a grade de horários (a duração já existia em lesson_minutes).
+		`ALTER TABLE instructors ADD COLUMN gap_minutes INTEGER NOT NULL DEFAULT 10`
+	],
+	[
+		// Instrutor que aceita dinheiro na aula; forma de pagamento do pedido; aluno bloqueado pelo instrutor.
+		`ALTER TABLE instructors ADD COLUMN accept_cash INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE purchases ADD COLUMN method TEXT NOT NULL DEFAULT 'pix'`,
+		`ALTER TABLE students ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0`
 	]
 ];
