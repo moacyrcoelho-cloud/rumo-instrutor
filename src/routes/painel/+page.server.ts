@@ -61,7 +61,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		waitlist,
 		origin: url.origin,
 		name: inst.name,
-		slug: inst.slug
+		slug: inst.slug,
+		setup: {
+			pix: !!inst.pix_key,
+			students: ((await db.prepare('SELECT COUNT(*) AS n FROM students WHERE instructor_id = ?').bind(inst.id).first<{ n: number }>())?.n ?? 0) > 0
+		}
 	};
 };
 

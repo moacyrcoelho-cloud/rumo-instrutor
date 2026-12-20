@@ -18,6 +18,17 @@
 {#if form?.ok}<p class="okmsg" role="status">{form.ok}</p>{/if}
 {#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
 
+{#if !data.setup.pix || !data.setup.students}
+	<div class="card steps">
+		<b>Primeiros passos</b>
+		<ol>
+			<li class={{ done: data.setup.pix }}><a href="/painel/config#pix">Cadastre sua chave Pix</a> <span class="mut">para o aluno pagar direto para você</span></li>
+			<li><a href="/painel/config#horarios">Confira seus horários de aula</a></li>
+			<li class={{ done: data.setup.students }}><a href="/painel/config">Mande seu link para os alunos</a> <span class="mut">pelo WhatsApp ou Instagram</span></li>
+		</ol>
+	</div>
+{/if}
+
 <div class="kpis">
 	<div class="card"><div class="mut">Aulas hoje</div><div class="big">{data.today.length}</div></div>
 	<div class="card"><div class="mut">Pix a confirmar</div><div class="big" style="color:var(--warn)">{data.pending.length}</div></div>
@@ -59,3 +70,9 @@
 		</div>
 	{/each}
 {/if}
+
+<style>
+	.steps ol { margin: 8px 0 0; padding-inline-start: 22px; display: grid; gap: 8px; }
+	.steps li.done a { text-decoration: line-through; color: var(--mut); }
+	.steps li.done::marker { content: '✓  '; color: var(--ok, #1f9d55); }
+</style>

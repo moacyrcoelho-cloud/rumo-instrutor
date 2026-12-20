@@ -80,4 +80,7 @@ td, th { text-align: start; padding: 6px 4px; border-bottom: 1px solid var(--lin
 .lv span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-size: 14px; }
 .lv input:checked + span { background: var(--asf); color: #fff; }
 .lv input:focus-visible + span { outline: 3px solid var(--y); }
-details summary { cursor: pointer; font-weight: 700; min-height: 40px; display: flex; align-items: center; }
+details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin: 4px 0; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+details summary::before { content: '+'; font-size: 20px; line-height: 1; }
+details[open] summary::before { content: '−'; }

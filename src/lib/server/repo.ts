@@ -210,7 +210,7 @@ export function initials(name: string) {
 			.trim()
 			.split(/\s+/)
 			.filter(Boolean)
-			.slice(0, 2)
+			.filter((p, i, a) => i === 0 || i === a.length - 1)
 			.map((p) => p[0]?.toUpperCase())
 			.join('') || 'R'
 	);

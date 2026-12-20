@@ -43,7 +43,8 @@
 <form method="POST" action="?/perfil" use:enhance={keep}>
 	<label for="nome">Seu nome</label><input id="nome" name="nome" type="text" value={i.name} required />
 	<label for="slug">Endereço da página</label>
-	<div class="row" style="flex-wrap:nowrap"><span class="mut">rumoinstrutor.com.br/</span><input id="slug" name="slug" type="text" value={i.slug} placeholder="seu-nome" /></div>
+	<input id="slug" name="slug" type="text" value={i.slug} placeholder="seu-nome" aria-describedby="slug-hint" />
+	<div id="slug-hint" class="mut" style="word-break:break-all;margin-top:4px">Seu link: {page.url.host}/{i.slug || 'seu-nome'}</div>
 	<label for="telefone">WhatsApp com DDD</label><input id="telefone" name="telefone" type="tel" value={i.phone} required />
 	<div class="row" style="flex-wrap:nowrap;align-items:flex-end">
 		<div style="flex:1"><label for="cidade">Cidade</label><input id="cidade" name="cidade" type="text" value={i.city} /></div>

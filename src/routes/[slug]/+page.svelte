@@ -15,8 +15,8 @@
 	<div class="av">{p.initials}</div>
 	<div>
 		<h1 style="margin:0">{p.name}</h1>
-		<div class="mut">Instrutor(a) de trânsito autônomo(a){p.city ? ` · ${p.city}${p.state ? `, ${p.state}` : ''}` : ''}</div>
-		{#if p.car}<div class="mut">{p.car}</div>{/if}
+		<div class="mut">Instrutor de trânsito{p.city ? ` · ${p.city}${p.state ? `, ${p.state}` : ''}` : ''}</div>
+		{#if p.car}<div class="mut">Carro: {p.car}</div>{/if}
 	</div>
 </div>
 {#if p.bio}<p>{p.bio}</p>{/if}

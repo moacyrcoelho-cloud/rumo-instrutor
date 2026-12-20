@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { brl, fmtDay } from '#lib/dates.ts';
+	import { brl, fmtDay, saldoText } from '#lib/dates.ts';
 	import { chargeText, reportText, studentLinkText, weeklyText } from '#lib/messages.ts';
 	import { fmtPhone, waLink } from '#lib/whatsapp.ts';
 	import type { PageProps } from './$types';
@@ -22,7 +22,7 @@
 
 <a class="sm" href="/painel/alunos">‹ Alunos</a>
 <h1 style="margin-top:12px">{s.name}</h1>
-<div class="mut">{fmtPhone(s.phone)} · {data.balance.booked} de {data.balance.bought} aulas · saldo {data.balance.left}{s.has_ladv ? ' · tem LADV' : ''}</div>
+<div class="mut">{fmtPhone(s.phone)} · {data.balance.booked} de {data.balance.bought} aulas pagas · {saldoText(data.balance.left)}{s.has_ladv ? ' · tem LADV' : ''}</div>
 {#if form?.ok}<p class="okmsg" role="status">{form.ok}</p>{/if}
 {#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
 

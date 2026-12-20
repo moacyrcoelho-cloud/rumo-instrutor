@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { saldoText } from '#lib/dates.ts';
 	import { enhance } from '$app/forms';
 	import { fmtPhone } from '#lib/whatsapp.ts';
 	import type { PageProps } from './$types';
@@ -29,7 +30,7 @@
 	<a class="card stu" href="/painel/alunos/{s.id}">
 		<div class="row">
 			<div><b>{s.name}</b> {#if s.pending}<span class="tag pend">Pix a confirmar</span>{/if}
-				<div class="mut">{fmtPhone(s.phone)} · {s.booked} de {s.bought} aulas · saldo {s.bought - s.booked}</div></div>
+				<div class="mut">{fmtPhone(s.phone)} · {s.booked} de {s.bought} aulas pagas · {saldoText(s.bought - s.booked)}</div></div>
 			<b>{s.readiness}%</b>
 		</div>
 		<div class="meter"><i style="width:{s.readiness}%"></i></div>

@@ -55,3 +55,10 @@ export function isTime(v: unknown): v is string {
 export function brl(cents: number): string {
 	return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
+
+/** Texto do saldo de aulas: positivo = aulas pagas a usar, negativo = aulas dadas sem pacote. */
+export function saldoText(left: number) {
+	if (left > 0) return left === 1 ? '1 aula no saldo' : `${left} aulas no saldo`;
+	if (left < 0) return left === -1 ? '1 aula a cobrar' : `${-left} aulas a cobrar`;
+	return 'sem saldo';
+}
