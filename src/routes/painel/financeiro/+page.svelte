@@ -20,7 +20,7 @@
 
 <div class="kpis" style="margin-top:12px">
 	<div class="card"><div class="mut">Recebido no mês</div><div class="big" style="color:var(--ok)">{brl(data.totalReceived)}</div></div>
-	<div class="card"><div class="mut">A confirmar</div><div class="big" style="color:var(--warn)">{brl(data.totalPending)}</div></div>
+	<div class="card"><div class="mut">A confirmar</div><div class="big" style:color={data.totalPending ? 'var(--warn)' : null}>{brl(data.totalPending)}</div></div>
 </div>
 <div class="card row"><span>Sobrou no mês <span class="mut">(recebido menos gastos)</span></span><b style="color:{data.totalReceived - data.totalExpenses >= 0 ? 'var(--ok)' : 'var(--warn)'}">{brl(data.totalReceived - data.totalExpenses)}</b></div>
 <p class="mut">Sem comissão: todo o valor vai para a sua conta.</p>

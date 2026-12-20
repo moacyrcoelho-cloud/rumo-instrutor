@@ -31,7 +31,7 @@
 
 <div class="kpis">
 	<div class="card"><div class="mut">Aulas hoje</div><div class="big">{data.today.length}</div></div>
-	<div class="card"><div class="mut">Pix a confirmar</div><div class="big" style="color:var(--warn)">{data.pending.length}</div></div>
+	<div class="card"><div class="mut">Pix a confirmar</div><div class="big" style:color={data.pending.length ? 'var(--warn)' : null}>{data.pending.length}</div></div>
 </div>
 
 <h2>Aulas de hoje</h2>
