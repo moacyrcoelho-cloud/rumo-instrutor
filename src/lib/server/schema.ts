@@ -154,5 +154,11 @@ export const MIGRATIONS: string[][] = [
 	[
 		// Intervalo entre aulas, usado para montar a grade de horários (a duração já existia em lesson_minutes).
 		`ALTER TABLE instructors ADD COLUMN gap_minutes INTEGER NOT NULL DEFAULT 10`
+	],
+	[
+		// Instrutor que aceita dinheiro na aula; forma de pagamento do pedido; aluno bloqueado pelo instrutor.
+		`ALTER TABLE instructors ADD COLUMN accept_cash INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE purchases ADD COLUMN method TEXT NOT NULL DEFAULT 'pix'`,
+		`ALTER TABLE students ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0`
 	]
 ];

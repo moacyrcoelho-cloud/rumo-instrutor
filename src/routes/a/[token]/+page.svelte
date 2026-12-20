@@ -55,8 +55,10 @@
 		<p class="mut">Nenhuma aula marcada.</p>
 	{/each}
 
-	{#if data.balance.left > 0 && data.balance.paidLeft <= 0}
-		<p class="card">Você marca as próximas aulas aqui assim que {data.instructor.name.split(' ')[0]} confirmar o seu Pix.</p>
+	{#if data.student.blocked}
+		<p class="card">Para marcar aulas, fale com {data.instructor.name.split(' ')[0]} pelo WhatsApp.</p>
+	{:else if data.balance.left > 0 && data.balance.paidLeft <= 0}
+		<p class="card">Você marca as próximas aulas aqui assim que {data.instructor.name.split(' ')[0]} confirmar o seu pagamento.</p>
 	{:else if data.balance.paidLeft > 0 && data.days.length}
 		<h2>Marcar aulas</h2>
 		<p class="mut" style="margin-top:0">Você tem {data.balance.paidLeft} {data.balance.paidLeft === 1 ? 'aula paga' : 'aulas pagas'} para marcar.</p>
@@ -64,7 +66,7 @@
 			<SlotPicker days={data.days} max={data.balance.paidLeft} dur={data.instructor.lessonMin} bind:selected={chosen} />
 			<button class="btn block" disabled={busy || !chosen.length}>{chosen.length > 1 ? `Marcar ${chosen.length} aulas` : 'Marcar aula'}</button>
 		</form>
-	{:else if data.balance.left <= 0 && data.instructor.slug}
+	{:else if data.balance.left <= 0 && data.instructor.slug && !data.student.blocked}
 		<a class="btn block" href="/{data.instructor.slug}">Comprar mais aulas</a>
 	{/if}
 

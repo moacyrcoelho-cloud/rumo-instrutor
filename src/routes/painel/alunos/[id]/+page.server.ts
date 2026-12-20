@@ -32,7 +32,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	return {
 		student: {
 			id: s.id, name: s.name, phone: s.phone, has_ladv: !!s.has_ladv, notes: s.notes,
-			guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, link: `${url.origin}/a/${s.token}`
+			guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, link: `${url.origin}/a/${s.token}`,
+			blocked: !!s.blocked, missed: L.filter((l) => l.status === 'missed').length
 		},
 		levels,
 		skills: SKILLS,
@@ -54,6 +55,16 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 export const actions: Actions = {
 	...lessonActions,
+	bloquear: async ({ request, locals, params }) => {
+		const inst = requireInstructor(locals);
+		const s = await getStudent(inst.id, params.id);
+		const on = (await request.formData()).get('on') === '1';
+		const db = getDB();
+		await db.prepare('UPDATE students SET blocked = ? WHERE id = ?').bind(on ? 1 : 0, s.id).run();
+		// Bloqueado sai da lista de espera, para não receber aviso de vaga.
+		if (on) await db.prepare('UPDATE waitlist SET active = 0 WHERE instructor_id = ? AND phone = ?').bind(inst.id, s.phone).run();
+		return { ok: on ? 'Aluno bloqueado. Ele não consegue mais marcar aulas pela sua página.' : 'Aluno desbloqueado.' };
+	},
 	anotar: async ({ request, locals }) => {
 		const inst = requireInstructor(locals);
 		const f = await request.formData();

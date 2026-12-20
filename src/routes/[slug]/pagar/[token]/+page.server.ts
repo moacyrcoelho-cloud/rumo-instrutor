@@ -37,7 +37,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	).results;
 	let code: string | null = null;
 	let qr: string | null = null;
-	if (inst.pix_key && p.status === 'pending') {
+	if (inst.pix_key && p.status === 'pending' && p.method !== 'cash') {
 		code = pixPayload({
 			key: inst.pix_key,
 			name: inst.pix_name || inst.name,
@@ -51,9 +51,10 @@ export const load: PageServerLoad = async ({ params }) => {
 		purchase: { name: p.package_name, price_cents: p.price_cents, status: p.status, lessons: p.lessons },
 		today: now(inst).date,
 		claimed: !!p.claimed_at,
+		cash: p.method === 'cash',
 		expired: !!p.expired,
 		// Prazo para pagar: só quando há horário reservado com esta compra e o aluno ainda não avisou que pagou.
-		deadline: p.status === 'pending' && !p.claimed_at && booked.length && inst.pix_key ? holdDeadline(inst, p.created_at) : null,
+		deadline: p.status === 'pending' && p.method !== 'cash' && !p.claimed_at && booked.length && inst.pix_key ? holdDeadline(inst, p.created_at) : null,
 		studentName: p.buyer_name || student?.name || '',
 		studentLink: student ? `/a/${student.token}` : null,
 		first,

@@ -36,7 +36,7 @@
 	let fotoForm = $state<HTMLFormElement>();
 	let fotoData = $state('');
 	const initials = $derived(i.name.trim().split(/\s+/).filter((p, n, a) => n === 0 || n === a.length - 1).map((p) => p[0]?.toUpperCase()).join(''));
-	/** Corta a foto no centro em 400x400 e manda como JPEG pequeno. */
+	/** Corta a foto no centro em 640x640 (dá para ampliar na página) e manda como JPEG leve. */
 	async function pick(e: Event & { currentTarget: HTMLInputElement }) {
 		const input = e.currentTarget;
 		const file = input.files?.[0];
@@ -44,9 +44,9 @@
 		const img = await createImageBitmap(file);
 		const side = Math.min(img.width, img.height);
 		const c = document.createElement('canvas');
-		c.width = c.height = 400;
-		c.getContext('2d')!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 400, 400);
-		fotoData = c.toDataURL('image/jpeg', 0.82);
+		c.width = c.height = 640;
+		c.getContext('2d')!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 640, 640);
+		fotoData = c.toDataURL('image/jpeg', 0.8);
 		await Promise.resolve();
 		fotoForm?.requestSubmit();
 		input.value = '';
@@ -172,16 +172,18 @@
 </form>
 
 {#if !data.novo}
-	<h2 id="pix">Chave Pix</h2>
+	<h2 id="pix">Pagamento</h2>
 	<p class="mut">O aluno paga direto nessa chave. O Rumo nunca recebe nem guarda o seu dinheiro.</p>
 	<form method="POST" action="?/pix" use:enhance={keep}>
 		<label for="chave">Chave (celular, e-mail, CPF, CNPJ ou aleatória)</label><input id="chave" name="chave" type="text" value={i.pix_key} required />
 		<label for="titular">Nome do titular, como aparece no banco</label><input id="titular" name="titular" type="text" value={i.pix_name} placeholder={i.name} />
 		<label for="cidade_pix">Cidade do titular</label><input id="cidade_pix" name="cidade_pix" type="text" value={i.pix_city} placeholder={i.city} />
+		<label class="chk"><input type="checkbox" name="dinheiro" checked={i.accept_cash} /> Também aceito dinheiro na aula</label>
+		<p class="mut" style="margin-top:0">Com isso ligado, o aluno escolhe entre Pix agora ou dinheiro no dia. Quem escolhe dinheiro não tem prazo para pagar, e você marca "Recebi" em Pagamentos.</p>
 		{#if msg('pix')?.error}<p class="err">{msg('pix')?.error}</p>{/if}
 		{#if msg('pix')?.ok}<p class="okmsg">{msg('pix')?.ok}</p>{/if}
 		{#if netError === 'pix'}<p class="err" role="alert">Não deu para salvar. Confira sua internet e tente de novo.</p>{/if}
-		<button class="btn block" disabled={saving === 'pix'}>{label('pix', 'Salvar chave Pix')}</button>
+		<button class="btn block" disabled={saving === 'pix'}>{label('pix', 'Salvar pagamento')}</button>
 	</form>
 
 	<h2 id="pacotes">Pacotes e preços</h2>

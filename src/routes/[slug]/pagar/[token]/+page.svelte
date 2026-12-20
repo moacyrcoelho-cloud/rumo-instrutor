@@ -58,6 +58,14 @@
 	</p>
 	{#if data.pub.phone}<a class="btn wa block" href={waLink(data.pub.phone, `Oi, ${first}! Aqui é ${data.studentName}. Sobre o pedido ${data.purchase.name} de ${brl(data.purchase.price_cents)}:`)} target="_blank" rel="noopener">Falar com {first} no WhatsApp</a>{/if}
 	<a class="btn alt block" style="margin-top:10px" href="/{data.pub.slug}">Ver horários de novo</a>
+{:else if data.cash}
+	<h1>Aula{data.booked.length > 1 ? 's' : ''} reservada{data.booked.length > 1 ? 's' : ''}!</h1>
+	<div class="card" style="text-align:center">
+		<div class="mut">Pague em dinheiro para {first} no dia da primeira aula</div>
+		<div class="big">{brl(data.purchase.price_cents)}</div>
+		<div class="mut">{data.purchase.name}</div>
+	</div>
+	{#if data.pub.phone}<a class="btn wa block" style="margin-top:12px" href={waLink(data.pub.phone, `Oi, ${first}! Aqui é ${data.studentName}. Reservei ${data.purchase.name} pela sua página e vou pagar em dinheiro na primeira aula${data.booked.length ? ` (${fmtDay(data.booked[0].date)} às ${data.booked[0].time})` : ''}.`)} target="_blank" rel="noopener">Avisar {first} no WhatsApp</a>{/if}
 {:else if paid}
 	<h1>Pronto!</h1>
 	<p>Avisamos {first} que você pagou, e seus horários continuam reservados. Agora mande o comprovante pelo WhatsApp. Quando {first} confirmar o recebimento, a aula fica garantida.</p>

@@ -42,7 +42,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const pending = (
 		await db
 			.prepare(
-				`SELECT p.id, p.token, p.package_name, p.price_cents, p.created_at, p.claimed_at, s.name, s.phone,
+				`SELECT p.id, p.token, p.package_name, p.price_cents, p.created_at, p.claimed_at, p.method, s.name, s.phone,
 				   EXISTS (SELECT 1 FROM lessons l WHERE l.purchase_id = p.id AND l.status = 'scheduled') AS held
 				 FROM purchases p JOIN students s ON s.id = p.student_id
 				 WHERE p.instructor_id = ? AND p.status = 'pending' ORDER BY p.created_at DESC`
@@ -55,6 +55,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				price_cents: number;
 				created_at: string;
 				claimed_at: string | null;
+				method: string;
 				name: string;
 				phone: string;
 				held: number;
@@ -62,7 +63,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	).results.map((p) => ({
 		...p,
 		// Reserva que vence sozinha se o aluno não pagar (só com chave Pix e horário reservado).
-		deadline: !p.claimed_at && p.held && inst.pix_key ? holdDeadline(inst, p.created_at) : null
+		deadline: p.method !== 'cash' && !p.claimed_at && p.held && inst.pix_key ? holdDeadline(inst, p.created_at) : null
 	}));
 	const offers = await openOffers(db, inst);
 	const waitlist = offers.length ? await activeWaitlist(db, inst.id) : [];

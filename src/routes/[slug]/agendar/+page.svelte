@@ -55,8 +55,26 @@
 		{/if}
 		<div aria-hidden="true" style="position:absolute;left:-9999px"><input name="site" tabindex="-1" autocomplete="off" /></div>
 
+		{#if data.cash}
+			<h2>Como vai pagar?</h2>
+			<div class="pay">
+				<label><input type="radio" name="pagamento" value="pix" checked={form?.method !== 'cash'} /><span><b>Pix agora</b><small>Garante os horários na hora.</small></span></label>
+				<label><input type="radio" name="pagamento" value="dinheiro" checked={form?.method === 'cash'} /><span><b>Dinheiro na aula</b><small>Você paga para {data.pub.name.split(' ')[0]} no dia da primeira aula.</small></span></label>
+			</div>
+		{/if}
+
 		{#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
-		<button class="btn block" disabled={busy || !chosen.length}>{chosen.length ? 'Ir para o pagamento' : 'Escolha pelo menos um horário'}</button>
+		<button class="btn block" disabled={busy || !chosen.length}>{chosen.length ? 'Continuar' : 'Escolha pelo menos um horário'}</button>
 		<p class="mut" style="margin-top:10px">Seus dados vão para {data.pub.name}, que cuida deles para as suas aulas. Veja a <a href="/privacidade">Política de privacidade</a>.</p>
 	</form>
 {/if}
+
+<style>
+	.pay { display: grid; gap: 8px; margin-bottom: 12px; }
+	.pay label { margin: 0; position: relative; }
+	.pay input { position: absolute; opacity: 0; pointer-events: none; }
+	.pay span { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer; }
+	.pay small { color: var(--mut); font-size: 14px; }
+	.pay input:checked + span { border: 2px solid var(--ink); padding: 11px 13px; }
+	.pay input:focus-visible + span { outline: 3px solid var(--y); outline-offset: 2px; }
+</style>

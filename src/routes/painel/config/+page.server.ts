@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		novo: url.searchParams.has('novo') || !inst.slug,
 		inst: {
 			name: inst.name, slug: inst.slug ?? '', phone: inst.phone, city: inst.city, state: inst.state, car: inst.car, bio: inst.bio,
-			pix_key: inst.pix_key, pix_name: inst.pix_name, pix_city: inst.pix_city, plan: inst.plan, lesson_minutes: inst.lesson_minutes, gap_minutes: inst.gap_minutes,
+			pix_key: inst.pix_key, pix_name: inst.pix_name, pix_city: inst.pix_city, plan: inst.plan, lesson_minutes: inst.lesson_minutes, gap_minutes: inst.gap_minutes, accept_cash: !!inst.accept_cash,
 			credential: inst.credential, since_year: inst.since_year, approved: inst.approved, photo: inst.photo ? `/foto/${inst.slug}?v=${inst.photo_v}` : ''
 		},
 		schedule: scheduleOf(inst),
@@ -94,7 +94,7 @@ export const actions: Actions = {
 			await getDB().prepare("UPDATE instructors SET photo = '', photo_v = ? WHERE id = ?").bind(Date.now(), inst.id).run();
 			return { section: 'foto', ok: 'Foto removida.' };
 		}
-		if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 300_000)
+		if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 400_000)
 			return fail(400, { section: 'foto', error: 'Não deu para usar essa imagem. Tente outra foto.' });
 		await getDB().prepare('UPDATE instructors SET photo = ?, photo_v = ? WHERE id = ?').bind(data.slice(data.indexOf(',') + 1), Date.now(), inst.id).run();
 		return { section: 'foto', ok: 'Foto salva.' };
@@ -105,8 +105,8 @@ export const actions: Actions = {
 		const key = normalizePixKey(String(f.get('chave') ?? ''));
 		if (key.length < 5 || key.length > 77) return fail(400, { section: 'pix', error: 'Confira a chave Pix.' });
 		await getDB()
-			.prepare('UPDATE instructors SET pix_key = ?, pix_name = ?, pix_city = ? WHERE id = ?')
-			.bind(key, String(f.get('titular') ?? '').trim().slice(0, 60), String(f.get('cidade_pix') ?? '').trim().slice(0, 40), inst.id)
+			.prepare('UPDATE instructors SET pix_key = ?, pix_name = ?, pix_city = ?, accept_cash = ? WHERE id = ?')
+			.bind(key, String(f.get('titular') ?? '').trim().slice(0, 60), String(f.get('cidade_pix') ?? '').trim().slice(0, 40), f.get('dinheiro') === 'on' ? 1 : 0, inst.id)
 			.run();
 		return { section: 'pix', ok: 'Chave Pix salva. Faça um Pix de teste de R$ 1 para conferir se cai na sua conta.' };
 	},

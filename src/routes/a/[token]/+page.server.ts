@@ -33,10 +33,10 @@ export const load: PageServerLoad = async ({ params }) => {
 	).results;
 	const balance = await studentBalance(db, s.id);
 	const skills = parseJSON<Record<string, number>>(s.skills, {});
-	const days = balance.paidLeft > 0 ? bookableDays(a.schedule, a.taken, a.blocks, a.now, a.dur) : [];
+	const days = balance.paidLeft > 0 && !s.blocked ? bookableDays(a.schedule, a.taken, a.blocks, a.now, a.dur) : [];
 	const isPast = (l: { date: string; time: string }) => l.date < a.now.date || (l.date === a.now.date && l.time <= a.now.time);
 	return {
-		student: { name: s.name, has_ladv: !!s.has_ladv },
+		student: { name: s.name, has_ladv: !!s.has_ladv, blocked: !!s.blocked },
 		instructor: { name: inst.name, slug: inst.slug, phone: inst.phone, lessonMin: inst.lesson_minutes || 50 },
 		upcoming: lessons.filter((l) => !isPast(l)).map((l) => ({ ...l, cancellable: canCancel(l, a.now) })),
 		past: lessons.filter(isPast),
@@ -51,10 +51,11 @@ export const actions: Actions = {
 	marcar: async ({ request, params }) => {
 		const { db, s, inst } = await ctx(params.token);
 		const f = await request.formData();
+		if (s.blocked) return fail(403, { error: `Para marcar aulas, fale com ${inst.name.split(' ')[0]} pelo WhatsApp.` });
 		const balance = await studentBalance(db, s.id);
 		if (balance.left <= 0) return fail(400, { error: 'Você não tem aulas no saldo. Compre um pacote novo.' });
 		if (balance.paidLeft <= 0)
-			return fail(400, { error: `Você marca as próximas aulas assim que ${inst.name.split(' ')[0]} confirmar o seu Pix.` });
+			return fail(400, { error: `Você marca as próximas aulas assim que ${inst.name.split(' ')[0]} confirmar o seu pagamento.` });
 		const a = await availability(db, inst);
 		const picked = chosenLessons(f, a, balance.paidLeft);
 		if (!picked.list) return fail(409, { error: picked.error });

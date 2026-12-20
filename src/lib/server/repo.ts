@@ -54,7 +54,7 @@ export async function expireHolds(db: D1Database) {
 	await db.batch([
 		db.prepare(
 			`UPDATE purchases SET status = 'cancelled', expired = 1
-			 WHERE status = 'pending' AND claimed_at IS NULL AND created_at < datetime('now', '-${HOLD_HOURS} hours')
+			 WHERE status = 'pending' AND method = 'pix' AND claimed_at IS NULL AND created_at < datetime('now', '-${HOLD_HOURS} hours')
 			 AND EXISTS (SELECT 1 FROM lessons l WHERE l.purchase_id = purchases.id)
 			 AND instructor_id IN (SELECT id FROM instructors WHERE pix_key != '')`
 		),
@@ -90,6 +90,17 @@ function isUniqueError(e: unknown) {
 }
 
 /** Acha o aluno pelo telefone ou cria um novo. */
+/** O instrutor bloqueou esse WhatsApp? Aluno bloqueado não marca nem entra na lista de espera pela página. */
+export async function isBlocked(db: D1Database, instructorId: string, rawPhone: string) {
+	const phone = cleanPhone(rawPhone);
+	if (!phone) return false;
+	const r = await db
+		.prepare('SELECT blocked FROM students WHERE instructor_id = ? AND phone = ?')
+		.bind(instructorId, phone)
+		.first<{ blocked: number }>();
+	return !!r?.blocked;
+}
+
 export async function upsertStudent(
 	db: D1Database,
 	instructorId: string,
@@ -155,7 +166,8 @@ export async function bookPackage(
 	student: Student & { isNew: boolean },
 	pkg: Package,
 	lessons: { date: string; time: string }[],
-	buyerName: string
+	buyerName: string,
+	method: 'pix' | 'cash' = 'pix'
 ): Promise<string> {
 	const purchaseToken = token();
 	const purchaseId = id();
@@ -164,10 +176,10 @@ export async function bookPackage(
 		await db.batch([
 			db
 				.prepare(
-					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token, show_link, buyer_name, lesson_date, lesson_time)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token, show_link, buyer_name, lesson_date, lesson_time, method)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 				)
-				.bind(purchaseId, inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, purchaseToken, student.isNew ? 1 : 0, buyerName, first.date, first.time),
+				.bind(purchaseId, inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, purchaseToken, student.isNew ? 1 : 0, buyerName, first.date, first.time, method),
 			...lessons.map((l) =>
 				db
 					.prepare('INSERT INTO lessons (id, instructor_id, student_id, date, time, purchase_id) VALUES (?, ?, ?, ?, ?, ?)')
@@ -245,7 +257,7 @@ export async function claimOffer(db: D1Database, inst: Instructor, offer: Offer,
 		.prepare('SELECT * FROM waitlist WHERE id = ? AND instructor_id = ?')
 		.bind(waitlistId, inst.id)
 		.first<{ id: string; name: string; phone: string; student_id: string | null }>();
-	if (!w) return { result: 'taken' as const };
+	if (!w || (await isBlocked(db, inst.id, w.phone))) return { result: 'taken' as const };
 	const student = await upsertStudent(db, inst.id, { name: w.name, phone: w.phone });
 	try {
 		await bookLesson(db, inst, student.id, offer.date, offer.time);

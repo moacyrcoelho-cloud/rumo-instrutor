@@ -21,7 +21,7 @@
 <svelte:head><title>{s.name} · Rumo Instrutor</title></svelte:head>
 
 <a class="sm" href="/painel/alunos">‹ Alunos</a>
-<h1 style="margin-top:12px">{s.name}</h1>
+<h1 style="margin-top:12px">{s.name} {#if s.blocked}<span class="tag pend">bloqueado</span>{/if}</h1>
 <div class="mut">{fmtPhone(s.phone)} · {data.balance.booked} de {data.balance.bought} aulas pagas · {saldoText(data.balance.left)}{s.has_ladv ? ' · tem LADV' : ''}</div>
 {#if form?.ok}<p class="okmsg" role="status">{form.ok}</p>{/if}
 {#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
@@ -123,6 +123,18 @@
 	<label for="notas">Anotações (só você vê)</label><textarea id="notas" name="notas">{s.notes}</textarea>
 	<button class="btn alt block">Salvar dados</button>
 </form>
+
+<h2>Bloquear aluno</h2>
+{#if s.blocked}
+	<p class="mut">{s.name.split(' ')[0]} está bloqueado: não marca aulas pela sua página nem entra na lista de espera. As aulas que você marcar para ele continuam valendo.</p>
+	<form method="POST" action="?/bloquear" use:enhance><input type="hidden" name="on" value="0" /><button class="btn alt block">Desbloquear</button></form>
+{:else}
+	<p class="mut">Para quem falta sem avisar ou não paga.{s.missed ? ` ${s.name.split(' ')[0]} faltou ${s.missed} ${s.missed === 1 ? 'vez' : 'vezes'}.` : ''} Bloqueado, ele não marca mais aulas pela sua página; você ainda pode marcar por aqui.</p>
+	<details>
+		<summary>Bloquear {s.name.split(' ')[0]}</summary>
+		<form method="POST" action="?/bloquear" use:enhance><input type="hidden" name="on" value="1" /><button class="btn danger block" style="margin-top:8px">Sim, bloquear</button></form>
+	</details>
+{/if}
 
 <style>
 	.note { margin-top: 8px; }

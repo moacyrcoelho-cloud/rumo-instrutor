@@ -18,13 +18,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const rows = (
 		await db
 			.prepare(
-				`SELECT p.id, p.token, p.package_name, p.price_cents, p.status, p.created_at, p.paid_at, p.claimed_at, s.id AS student_id, s.name, s.phone
+				`SELECT p.id, p.token, p.package_name, p.price_cents, p.status, p.created_at, p.paid_at, p.claimed_at, p.method, s.id AS student_id, s.name, s.phone
 				 FROM purchases p JOIN students s ON s.id = p.student_id
 				 WHERE p.instructor_id = ? AND (substr(COALESCE(p.paid_at, p.created_at), 1, 7) = ? OR p.status = 'pending')
 				 ORDER BY COALESCE(p.paid_at, p.created_at) DESC`
 			)
 			.bind(inst.id, m)
-			.all<{ id: string; token: string; package_name: string; price_cents: number; status: string; created_at: string; paid_at: string | null; claimed_at: string | null; student_id: string; name: string; phone: string }>()
+			.all<{ id: string; token: string; package_name: string; price_cents: number; status: string; created_at: string; paid_at: string | null; claimed_at: string | null; method: string; student_id: string; name: string; phone: string }>()
 	).results;
 	const expenses = (
 		await db
@@ -52,7 +52,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			return {
 				...r,
 				lessons,
-				deadline: !r.claimed_at && lessons.length && inst.pix_key ? holdDeadline(inst, r.created_at) : null
+				deadline: r.method !== 'cash' && !r.claimed_at && lessons.length && inst.pix_key ? holdDeadline(inst, r.created_at) : null
 			};
 		})
 		// quem avisou que pagou primeiro, depois os pedidos mais antigos

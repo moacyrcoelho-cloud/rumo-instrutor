@@ -4,6 +4,7 @@
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	const p = $derived(data.pub);
+	let zoom = $state<HTMLDialogElement>();
 	const best = $derived(
 		data.packages.length > 1
 			? [...data.packages].sort((a, b) => a.price_cents / a.lessons - b.price_cents / b.lessons)[0].id
@@ -17,7 +18,15 @@
 </svelte:head>
 
 <section class="hero card">
-	{#if p.photo}<img class="ph" src={p.photo} alt="Foto de {p.name}" width="96" height="96" />{:else}<div class="av big-av" aria-hidden="true">{p.initials}</div>{/if}
+	{#if p.photo}
+		<button type="button" class="phbtn" onclick={() => zoom?.showModal()} aria-label="Ampliar a foto de {p.name}">
+			<img class="ph" src={p.photo} alt="Foto de {p.name}" width="96" height="96" />
+		</button>
+		<dialog class="zoom" bind:this={zoom} onclick={(e) => e.target === zoom && zoom?.close()}>
+			<img src={p.photo} alt="Foto de {p.name}" />
+			<form method="dialog"><button class="btn alt block">Fechar</button></form>
+		</dialog>
+	{:else}<div class="av big-av" aria-hidden="true">{p.initials}</div>{/if}
 	<div class="who">
 		<h1>{p.name}</h1>
 		<div class="mut">Instrutor de trânsito{p.city ? ` · ${p.city}${p.state ? `, ${p.state}` : ''}` : ''}</div>
@@ -57,7 +66,12 @@
 <style>
 	.hero { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; padding: 18px; margin: 8px 0 20px; border-top: 4px solid var(--y); }
 	.hero h1 { margin: 0; font-size: clamp(24px, 6vw, 34px); line-height: 1.1; }
-	.ph { border-radius: 50%; object-fit: cover; border: 3px solid var(--y); }
+	.ph { border-radius: 50%; object-fit: cover; border: 3px solid var(--y); display: block; }
+	.phbtn { padding: 0; border: 0; background: none; border-radius: 50%; cursor: zoom-in; }
+	.phbtn:focus-visible { outline: 3px solid var(--asf); outline-offset: 3px; }
+	.zoom { border: 0; padding: 12px; border-radius: 16px; background: var(--card); width: min(92vw, 480px); }
+	.zoom::backdrop { background: rgb(0 0 0 / 0.75); }
+	.zoom img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
 	.big-av { width: 96px; height: 96px; font-size: 34px; }
 	.trust { grid-column: 1 / -1; list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
 	.trust li { font-size: 15px; }

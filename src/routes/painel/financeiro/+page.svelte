@@ -26,11 +26,13 @@
 <p class="mut">Sem comissão: todo o valor vai para a sua conta.</p>
 
 <h2>A confirmar {#if data.pending.length}<span class="tag pend">{data.pending.length}</span>{/if}</h2>
-<p class="mut">Todo pedido feito pela sua página cai aqui. Confira na sua conta se o Pix entrou e marque.</p>
+<p class="mut">Todo pedido feito pela sua página cai aqui. Confira se o pagamento entrou e marque.</p>
 {#each data.pending as p (p.id)}
 	<div class="card">
 		<div class="row"><div><a href="/painel/alunos/{p.student_id}"><b>{p.name}</b></a><div class="mut">{p.package_name} · pedido em {d(p.created_at)}</div></div><b>{brl(p.price_cents)}</b></div>
-		{#if p.claimed_at}
+		{#if p.method === 'cash'}
+			<p style="margin:6px 0 0"><span class="tag new">Dinheiro na aula</span></p>
+		{:else if p.claimed_at}
 			<p class="okmsg">O aluno avisou que já pagou. Confira na sua conta.</p>
 		{:else if p.deadline}
 			<p class="mut" style="margin:6px 0 0">Se não pagar, a reserva vence às {p.deadline.time}{p.deadline.date !== data.today ? ` de ${fmtDay(p.deadline.date)}` : ''}.</p>
@@ -39,7 +41,7 @@
 			<p class="mut" style="margin:6px 0 0">{p.lessons.length === 1 ? 'Aula reservada' : `${p.lessons.length} aulas reservadas`}: {p.lessons.map((l) => `${fmtDay(l.date)} ${l.time}`).join(' · ')}</p>
 		{/if}
 		<div class="row start" style="margin-top:8px">
-			<form method="POST" action="?/pago" use:enhance><input type="hidden" name="compra" value={p.id} /><button class="sm">Pix recebido</button></form>
+			<form method="POST" action="?/pago" use:enhance><input type="hidden" name="compra" value={p.id} /><button class="sm">{p.method === 'cash' ? 'Recebi' : 'Pix recebido'}</button></form>
 			<a class="sm wa" target="_blank" rel="noopener" href={waLink(p.phone, chargeText(p.name, data.name, p.price_cents, p.package_name, `${data.origin}/${data.slug}/pagar/${p.token}`))}>Cobrar</a>
 		</div>
 		<details class="nope">
