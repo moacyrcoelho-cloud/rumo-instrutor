@@ -1,0 +1,118 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { WEEKDAYS_LONG } from '#lib/dates.ts';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	const i = $derived(data.inst);
+	const keep = () => async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => update({ reset: false });
+	let copied = $state(false);
+	const link = $derived(`${data.origin}/${i.slug}`);
+	async function copy() {
+		try {
+			await navigator.clipboard.writeText(`Agende suas aulas de direção comigo: ${link}`);
+			copied = true;
+		} catch {
+			copied = false;
+		}
+	}
+	const msg = (s: string) => (form?.section === s ? form : null);
+	const price = (c: number) => (c / 100).toFixed(2).replace('.', ',');
+</script>
+
+<svelte:head><title>Meu link · Rumo Instrutor</title></svelte:head>
+
+{#if data.novo}
+	<h1>Vamos montar sua página</h1>
+	<p>Preencha seus dados. Depois você cadastra a chave Pix e confere preços e horários.</p>
+{:else}
+	<h1>Meu link</h1>
+	{#if page.url.searchParams.has('bemvindo')}<p class="okmsg">Sua página está no ar! Agora cadastre sua chave Pix logo abaixo.</p>{/if}
+	<div class="card">
+		<div class="pix" style="font-size:15px">{link}</div>
+		<div class="row start" style="margin-top:8px">
+			<button class="sm" type="button" onclick={copy}>{copied ? 'Copiado' : 'Copiar link com convite'}</button>
+			<a class="sm" href="/{i.slug}" target="_blank" rel="noopener">Ver como o aluno vê</a>
+			<a class="sm" href="/painel/espera">Lista de espera</a>
+		</div>
+	</div>
+{/if}
+
+<h2 id="perfil">Perfil</h2>
+<form method="POST" action="?/perfil" use:enhance={keep}>
+	<label for="nome">Seu nome</label><input id="nome" name="nome" type="text" value={i.name} required />
+	<label for="slug">Endereço da página</label>
+	<div class="row" style="flex-wrap:nowrap"><span class="mut">rumoinstrutor.com.br/</span><input id="slug" name="slug" type="text" value={i.slug} placeholder="seu-nome" /></div>
+	<label for="telefone">WhatsApp com DDD</label><input id="telefone" name="telefone" type="tel" value={i.phone} required />
+	<div class="row" style="flex-wrap:nowrap;align-items:flex-end">
+		<div style="flex:1"><label for="cidade">Cidade</label><input id="cidade" name="cidade" type="text" value={i.city} /></div>
+		<div style="width:90px"><label for="uf">UF</label><select id="uf" name="uf"><option value=""></option>{#each data.ufs as u (u)}<option selected={u === i.state}>{u}</option>{/each}</select></div>
+	</div>
+	<label for="carro">Carro</label><input id="carro" name="carro" type="text" value={i.car} placeholder="Ex.: carro manual com duplo comando" />
+	<label for="bio">Sobre você</label><textarea id="bio" name="bio" placeholder="Experiência, regiões que atende, ponto de encontro…">{i.bio}</textarea>
+	<label class="chk"><input type="checkbox" name="aprendiz" checked={i.plan === 'aprendiz'} /> Ainda estou me credenciando como instrutor (plano grátis)</label>
+	{#if msg('perfil')?.error}<p class="err">{msg('perfil')?.error}</p>{/if}
+	{#if msg('perfil')?.ok}<p class="okmsg">{msg('perfil')?.ok}</p>{/if}
+	<button class="btn block">{data.novo ? 'Criar minha página' : 'Salvar perfil'}</button>
+</form>
+
+{#if !data.novo}
+	<h2 id="pix">Chave Pix</h2>
+	<p class="mut">O aluno paga direto nessa chave. O Rumo nunca recebe nem guarda o seu dinheiro.</p>
+	<form method="POST" action="?/pix" use:enhance={keep}>
+		<label for="chave">Chave (celular, e-mail, CPF, CNPJ ou aleatória)</label><input id="chave" name="chave" type="text" value={i.pix_key} required />
+		<label for="titular">Nome do titular, como aparece no banco</label><input id="titular" name="titular" type="text" value={i.pix_name} placeholder={i.name} />
+		<label for="cidade_pix">Cidade do titular</label><input id="cidade_pix" name="cidade_pix" type="text" value={i.pix_city} placeholder={i.city} />
+		{#if msg('pix')?.error}<p class="err">{msg('pix')?.error}</p>{/if}
+		{#if msg('pix')?.ok}<p class="okmsg">{msg('pix')?.ok}</p>{/if}
+		<button class="btn block">Salvar chave Pix</button>
+	</form>
+
+	<h2 id="pacotes">Pacotes e preços</h2>
+	{#if msg('pacotes')?.error}<p class="err">{msg('pacotes')?.error}</p>{/if}
+	{#if msg('pacotes')?.ok}<p class="okmsg">{msg('pacotes')?.ok}</p>{/if}
+	{#each data.packages as p (p.id)}
+		<form class="card pk" method="POST" action="?/pacote" use:enhance={keep}>
+			<input type="hidden" name="id" value={p.id} />
+			{#if !p.active}<span class="tag off">escondido</span>{/if}
+			<div class="g">
+				<div><label for="n{p.id}">Nome</label><input id="n{p.id}" name="nome" type="text" value={p.name} /></div>
+				<div><label for="a{p.id}">Aulas</label><input id="a{p.id}" name="aulas" type="number" min="1" max="100" value={p.lessons} /></div>
+				<div><label for="p{p.id}">Preço (R$)</label><input id="p{p.id}" name="preco" type="text" inputmode="decimal" value={price(p.price_cents)} /></div>
+			</div>
+			<label for="d{p.id}">Descrição</label><input id="d{p.id}" name="descricao" type="text" value={p.description} />
+			<div class="row start" style="margin-top:8px"><button class="sm">Salvar</button>{#if p.active}<button class="sm" name="remover" value="1">Esconder</button>{/if}</div>
+		</form>
+	{/each}
+	<details>
+		<summary>Novo pacote</summary>
+		<form class="card pk" method="POST" action="?/pacote" use:enhance>
+			<div class="g">
+				<div><label for="nn">Nome</label><input id="nn" name="nome" type="text" placeholder="Ex.: Pacote 8 aulas" required /></div>
+				<div><label for="na">Aulas</label><input id="na" name="aulas" type="number" min="1" max="100" required /></div>
+				<div><label for="np">Preço (R$)</label><input id="np" name="preco" type="text" inputmode="decimal" required /></div>
+			</div>
+			<label for="nd">Descrição</label><input id="nd" name="descricao" type="text" />
+			<button class="btn block">Adicionar</button>
+		</form>
+	</details>
+
+	<h2 id="horarios">Horários de aula</h2>
+	<p class="mut">Digite o início de cada aula, separado por vírgula. Deixe vazio o dia que não trabalha.</p>
+	<form method="POST" action="?/horarios" use:enhance={keep}>
+		{#each [1, 2, 3, 4, 5, 6, 0] as d (d)}
+			<label for="d{d}">{WEEKDAYS_LONG[d]}</label>
+			<input id="d{d}" name="d{d}" type="text" value={(data.schedule[String(d)] ?? []).join(', ')} placeholder="Ex.: 7, 8, 9, 14, 15" />
+		{/each}
+		{#if msg('horarios')?.error}<p class="err">{msg('horarios')?.error}</p>{/if}
+		{#if msg('horarios')?.ok}<p class="okmsg">{msg('horarios')?.ok}</p>{/if}
+		<button class="btn block">Salvar horários</button>
+	</form>
+{/if}
+
+<style>
+	.g { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+	.pk label { margin-top: 6px; }
+	@media (max-width: 480px) { .g { grid-template-columns: 1fr 1fr; } .g > :first-child { grid-column: 1 / -1; } }
+</style>

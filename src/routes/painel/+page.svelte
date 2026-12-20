@@ -1,0 +1,61 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { brl, fmtDay } from '#lib/dates.ts';
+	import { chargeText, offerText } from '#lib/messages.ts';
+	import { fmtPhone, waLink } from '#lib/whatsapp.ts';
+	import LessonCard from '#lib/LessonCard.svelte';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	const hour = $derived(Number(data.now.time.slice(0, 2)));
+	const hello = $derived(hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite');
+</script>
+
+<svelte:head><title>Hoje · Rumo Instrutor</title></svelte:head>
+
+<div class="mut">{fmtDay(data.now.date)}</div>
+<h1>{hello}, {data.name.split(' ')[0]}</h1>
+{#if form?.ok}<p class="okmsg" role="status">{form.ok}</p>{/if}
+{#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
+
+<div class="kpis">
+	<div class="card"><div class="mut">Aulas hoje</div><div class="big">{data.today.length}</div></div>
+	<div class="card"><div class="mut">Pix a confirmar</div><div class="big" style="color:var(--warn)">{data.pending.length}</div></div>
+</div>
+
+<h2>Aulas de hoje</h2>
+{#each data.today as l (l.id)}<LessonCard {l} instructor={data.name} />{:else}<p class="mut">Nenhuma aula hoje.</p>{/each}
+
+{#if data.offers.length}
+	<h2>Vagas abertas</h2>
+	<p class="mut">Mande a vaga para a lista de espera. Quem tocar primeiro no link fica com ela.</p>
+	{#each data.offers as o (o.token)}
+		<div class="card">
+			<b>{fmtDay(o.date)} às {o.time}</b>
+			{#each data.waitlist as w (w.id)}
+				<div class="row" style="margin-top:8px">
+					<span>{w.name} <span class="mut">{w.prefs}</span></span>
+					<a class="sm wa" target="_blank" rel="noopener" href={waLink(w.phone, offerText(w.name, data.name, o.date, o.time, `${data.origin}/vaga/${o.token}?w=${w.id}`))}>Avisar</a>
+				</div>
+			{:else}
+				<p class="mut">Ninguém na lista de espera ainda. Divulgue o link {data.origin}/{data.slug}/espera</p>
+			{/each}
+		</div>
+	{/each}
+{/if}
+
+<h2>Amanhã</h2>
+{#each data.next as l (l.id)}<LessonCard {l} instructor={data.name} showDay />{:else}<p class="mut">Nenhuma aula amanhã.</p>{/each}
+
+{#if data.pending.length}
+	<h2>Pix a confirmar</h2>
+	{#each data.pending as p (p.id)}
+		<div class="card">
+			<div class="row"><div><b>{p.name}</b><div class="mut">{p.package_name} · {fmtPhone(p.phone)}</div></div><b>{brl(p.price_cents)}</b></div>
+			<div class="row start" style="margin-top:8px">
+				<form method="POST" action="?/pago" use:enhance><input type="hidden" name="compra" value={p.id} /><button class="sm">Confirmar recebimento</button></form>
+				<a class="sm wa" target="_blank" rel="noopener" href={waLink(p.phone, chargeText(p.name, data.name, p.price_cents, p.package_name, `${data.origin}/${data.slug}/pagar/${p.token}`))}>Cobrar</a>
+			</div>
+		</div>
+	{/each}
+{/if}

@@ -1,0 +1,11 @@
+{
+	"name": "Rumo Instrutor",
+	"short_name": "Rumo",
+	"description": "Agenda, Pix e progresso dos alunos para instrutores de trânsito autônomos.",
+	"start_url": "/painel",
+	"display": "standalone",
+	"background_color": "#f4f1e8",
+	"theme_color": "#1f2226",
+	"lang": "pt-BR",
+	"icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

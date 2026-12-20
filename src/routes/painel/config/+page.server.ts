@@ -1,0 +1,129 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { getDB, id, type Package } from '#lib/server/db.ts';
+import { RESERVED_SLUGS, requireInstructor, scheduleOf } from '#lib/server/repo.ts';
+import { normalizePixKey } from '#lib/pix.ts';
+import { parseTimes } from '#lib/slots.ts';
+import { cleanPhone } from '#lib/whatsapp.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+	const inst = requireInstructor(locals);
+	const packages = (
+		await getDB().prepare('SELECT * FROM packages WHERE instructor_id = ? ORDER BY active DESC, position, price_cents').bind(inst.id).all<Package>()
+	).results;
+	return {
+		novo: url.searchParams.has('novo') || !inst.slug,
+		inst: {
+			name: inst.name, slug: inst.slug ?? '', phone: inst.phone, city: inst.city, state: inst.state, car: inst.car, bio: inst.bio,
+			pix_key: inst.pix_key, pix_name: inst.pix_name, pix_city: inst.pix_city, plan: inst.plan, lesson_minutes: inst.lesson_minutes
+		},
+		schedule: scheduleOf(inst),
+		packages,
+		ufs: UFS,
+		origin: url.origin
+	};
+};
+
+function slugify(v: string) {
+	return v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+}
+
+export const actions: Actions = {
+	perfil: async ({ request, locals }) => {
+		const inst = requireInstructor(locals);
+		const db = getDB();
+		const f = await request.formData();
+		const name = String(f.get('nome') ?? '').trim().slice(0, 80);
+		const slug = slugify(String(f.get('slug') ?? '') || name);
+		const phone = cleanPhone(String(f.get('telefone') ?? ''));
+		const state = String(f.get('uf') ?? '').toUpperCase();
+		if (name.length < 3) return fail(400, { section: 'perfil', error: 'Digite seu nome.' });
+		if (slug.length < 3 || RESERVED_SLUGS.has(slug)) return fail(400, { section: 'perfil', error: 'Escolha outro endereço para a sua página.' });
+		if (!phone) return fail(400, { section: 'perfil', error: 'Digite seu WhatsApp com DDD. Os alunos usam para falar com você.' });
+		const taken = await db.prepare('SELECT id FROM instructors WHERE slug = ? AND id != ?').bind(slug, inst.id).first();
+		if (taken) return fail(400, { section: 'perfil', error: `O endereço "${slug}" já está em uso. Tente outro.` });
+		const first = !inst.slug;
+		await db
+			.prepare('UPDATE instructors SET name = ?, slug = ?, phone = ?, city = ?, state = ?, car = ?, bio = ?, plan = ? WHERE id = ?')
+			.bind(
+				name, slug, phone,
+				String(f.get('cidade') ?? '').trim().slice(0, 60),
+				UFS.includes(state) ? state : '',
+				String(f.get('carro') ?? '').trim().slice(0, 80),
+				String(f.get('bio') ?? '').trim().slice(0, 500),
+				f.get('aprendiz') === 'on' ? 'aprendiz' : inst.plan === 'aprendiz' ? 'trial' : inst.plan,
+				inst.id
+			)
+			.run();
+		if (first) {
+			const count = await db.prepare('SELECT COUNT(*) AS n FROM packages WHERE instructor_id = ?').bind(inst.id).first<{ n: number }>();
+			if (!count?.n) {
+				const defaults = [
+					['Aula avulsa', '50 minutos', 1, 9000],
+					['Pacote 5 aulas', '', 5, 42000],
+					['Pacote 10 aulas', '', 10, 80000]
+				] as const;
+				await db.batch(
+					defaults.map(([n, d, l, p], i) =>
+						db.prepare('INSERT INTO packages (id, instructor_id, name, description, lessons, price_cents, position) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id(), inst.id, n, d, l, p, i)
+					)
+				);
+			}
+			redirect(303, '/painel/config?bemvindo=1#pix');
+		}
+		return { section: 'perfil', ok: 'Perfil salvo.' };
+	},
+	pix: async ({ request, locals }) => {
+		const inst = requireInstructor(locals);
+		const f = await request.formData();
+		const key = normalizePixKey(String(f.get('chave') ?? ''));
+		if (key.length < 5 || key.length > 77) return fail(400, { section: 'pix', error: 'Confira a chave Pix.' });
+		await getDB()
+			.prepare('UPDATE instructors SET pix_key = ?, pix_name = ?, pix_city = ? WHERE id = ?')
+			.bind(key, String(f.get('titular') ?? '').trim().slice(0, 60), String(f.get('cidade_pix') ?? '').trim().slice(0, 40), inst.id)
+			.run();
+		return { section: 'pix', ok: 'Chave Pix salva. Faça um Pix de teste de R$ 1 para conferir se cai na sua conta.' };
+	},
+	horarios: async ({ request, locals }) => {
+		const inst = requireInstructor(locals);
+		const f = await request.formData();
+		const sched: Record<string, string[]> = {};
+		for (let d = 0; d < 7; d++) {
+			const times = parseTimes(String(f.get(`d${d}`) ?? ''));
+			if (times.length) sched[String(d)] = times;
+		}
+		if (!Object.keys(sched).length) return fail(400, { section: 'horarios', error: 'Cadastre pelo menos um horário.' });
+		await getDB().prepare('UPDATE instructors SET schedule = ? WHERE id = ?').bind(JSON.stringify(sched), inst.id).run();
+		return { section: 'horarios', ok: 'Horários salvos.' };
+	},
+	pacote: async ({ request, locals }) => {
+		const inst = requireInstructor(locals);
+		const db = getDB();
+		const f = await request.formData();
+		const pid = String(f.get('id') ?? '');
+		const name = String(f.get('nome') ?? '').trim().slice(0, 60);
+		const lessons = Math.round(Number(f.get('aulas')));
+		const price = Math.round(Number(String(f.get('preco') ?? '').replace(/\./g, '').replace(',', '.')) * 100);
+		if (f.get('remover')) {
+			await db.prepare('UPDATE packages SET active = 0 WHERE id = ? AND instructor_id = ?').bind(pid, inst.id).run();
+			return { section: 'pacotes', ok: 'Pacote escondido da sua página.' };
+		}
+		if (!name || !(lessons >= 1 && lessons <= 100) || !(price >= 100 && price <= 10_000_00))
+			return fail(400, { section: 'pacotes', error: 'Confira nome, número de aulas e preço.' });
+		const desc = String(f.get('descricao') ?? '').trim().slice(0, 120);
+		if (pid) {
+			await db
+				.prepare('UPDATE packages SET name = ?, description = ?, lessons = ?, price_cents = ?, active = 1 WHERE id = ? AND instructor_id = ?')
+				.bind(name, desc, lessons, price, pid, inst.id)
+				.run();
+		} else {
+			await db
+				.prepare('INSERT INTO packages (id, instructor_id, name, description, lessons, price_cents, position) VALUES (?, ?, ?, ?, ?, ?, 99)')
+				.bind(id(), inst.id, name, desc, lessons, price)
+				.run();
+		}
+		return { section: 'pacotes', ok: 'Pacote salvo.' };
+	}
+};

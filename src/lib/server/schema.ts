@@ -1,0 +1,115 @@
+/**
+ * Migrações do banco (Cloudflare D1 / SQLite). Cada item roda uma vez, em ordem.
+ * Para mudar o banco, ACRESCENTE um item no fim; nunca edite um que já rodou.
+ */
+export const MIGRATIONS: string[][] = [
+	[
+		`CREATE TABLE instructors (
+			id TEXT PRIMARY KEY,
+			email TEXT NOT NULL UNIQUE,
+			name TEXT NOT NULL DEFAULT '',
+			slug TEXT UNIQUE,
+			phone TEXT NOT NULL DEFAULT '',
+			city TEXT NOT NULL DEFAULT '',
+			state TEXT NOT NULL DEFAULT '',
+			bio TEXT NOT NULL DEFAULT '',
+			car TEXT NOT NULL DEFAULT '',
+			pix_key TEXT NOT NULL DEFAULT '',
+			pix_name TEXT NOT NULL DEFAULT '',
+			pix_city TEXT NOT NULL DEFAULT '',
+			tz TEXT NOT NULL DEFAULT 'America/Sao_Paulo',
+			plan TEXT NOT NULL DEFAULT 'trial',
+			trial_ends TEXT,
+			schedule TEXT NOT NULL DEFAULT '{}',
+			lesson_minutes INTEGER NOT NULL DEFAULT 50,
+			created_at TEXT NOT NULL DEFAULT (datetime('now'))
+		)`,
+		`CREATE TABLE packages (
+			id TEXT PRIMARY KEY,
+			instructor_id TEXT NOT NULL REFERENCES instructors(id),
+			name TEXT NOT NULL,
+			description TEXT NOT NULL DEFAULT '',
+			lessons INTEGER NOT NULL,
+			price_cents INTEGER NOT NULL,
+			active INTEGER NOT NULL DEFAULT 1,
+			position INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE INDEX packages_instructor ON packages(instructor_id)`,
+		`CREATE TABLE students (
+			id TEXT PRIMARY KEY,
+			instructor_id TEXT NOT NULL REFERENCES instructors(id),
+			name TEXT NOT NULL,
+			phone TEXT NOT NULL,
+			has_ladv INTEGER NOT NULL DEFAULT 0,
+			guardian_name TEXT NOT NULL DEFAULT '',
+			guardian_phone TEXT NOT NULL DEFAULT '',
+			notes TEXT NOT NULL DEFAULT '',
+			skills TEXT NOT NULL DEFAULT '{}',
+			token TEXT NOT NULL UNIQUE,
+			created_at TEXT NOT NULL DEFAULT (datetime('now')),
+			UNIQUE (instructor_id, phone)
+		)`,
+		`CREATE TABLE purchases (
+			id TEXT PRIMARY KEY,
+			instructor_id TEXT NOT NULL REFERENCES instructors(id),
+			student_id TEXT NOT NULL REFERENCES students(id),
+			package_name TEXT NOT NULL,
+			lessons INTEGER NOT NULL,
+			price_cents INTEGER NOT NULL,
+			status TEXT NOT NULL DEFAULT 'pending',
+			token TEXT NOT NULL UNIQUE,
+			created_at TEXT NOT NULL DEFAULT (datetime('now')),
+			paid_at TEXT
+		)`,
+		`CREATE INDEX purchases_instructor ON purchases(instructor_id, created_at)`,
+		`CREATE INDEX purchases_student ON purchases(student_id)`,
+		`CREATE TABLE lessons (
+			id TEXT PRIMARY KEY,
+			instructor_id TEXT NOT NULL REFERENCES instructors(id),
+			student_id TEXT NOT NULL REFERENCES students(id),
+			date TEXT NOT NULL,
+			time TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'scheduled',
+			created_at TEXT NOT NULL DEFAULT (datetime('now'))
+		)`,
+		`CREATE UNIQUE INDEX lessons_slot ON lessons(instructor_id, date, time) WHERE status IN ('scheduled', 'done')`,
+		`CREATE INDEX lessons_student ON lessons(student_id)`,
+		`CREATE TABLE blocks (
+			instructor_id TEXT NOT NULL REFERENCES instructors(id),
+			date TEXT NOT NULL,
+			time TEXT NOT NULL DEFAULT '*',
+			PRIMARY KEY (instructor_id, date, time)
+		)`,
+		`CREATE TABLE waitlist (
+			id TEXT PRIMARY KEY,
+			instructor_id TEXT NOT NULL REFERENCES instructors(id),
+			student_id TEXT REFERENCES students(id),
+			name TEXT NOT NULL,
+			phone TEXT NOT NULL,
+			prefs TEXT NOT NULL DEFAULT '',
+			active INTEGER NOT NULL DEFAULT 1,
+			created_at TEXT NOT NULL DEFAULT (datetime('now'))
+		)`,
+		`CREATE INDEX waitlist_instructor ON waitlist(instructor_id, active)`,
+		`CREATE TABLE offers (
+			token TEXT PRIMARY KEY,
+			instructor_id TEXT NOT NULL REFERENCES instructors(id),
+			date TEXT NOT NULL,
+			time TEXT NOT NULL,
+			claimed_by TEXT REFERENCES waitlist(id),
+			claimed_at TEXT,
+			created_at TEXT NOT NULL DEFAULT (datetime('now'))
+		)`,
+		`CREATE TABLE login_codes (
+			email TEXT PRIMARY KEY,
+			code_hash TEXT NOT NULL,
+			expires_at INTEGER NOT NULL,
+			attempts INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE TABLE sessions (
+			id_hash TEXT PRIMARY KEY,
+			instructor_id TEXT NOT NULL REFERENCES instructors(id),
+			expires_at INTEGER NOT NULL
+		)`
+	]
+];

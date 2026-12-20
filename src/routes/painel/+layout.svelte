@@ -1,0 +1,51 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import type { LayoutProps } from './$types';
+	let { data, children }: LayoutProps = $props();
+
+	const tabs = [
+		{ href: '/painel', label: 'Hoje', icon: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5' },
+		{ href: '/painel/agenda', label: 'Agenda', icon: 'M4 5h16M4 12h16M4 19h10' },
+		{ href: '/painel/alunos', label: 'Alunos', icon: 'M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8zM4 21c1-5 15-5 16 0' },
+		{ href: '/painel/financeiro', label: 'Financeiro', icon: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5z' },
+		{ href: '/painel/config', label: 'Meu link', icon: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1' }
+	];
+	const current = (href: string) =>
+		href === '/painel' ? page.url.pathname === '/painel' : page.url.pathname.startsWith(href);
+</script>
+
+<header class="topbar">
+	<div class="wrap">
+		<a class="logo" href="/painel">Rumo<span>.</span></a>
+		<span style="margin-inline-start:auto;color:#cfd2d6;font-size:14px">{data.me.name || data.me.email}</span>
+		<form method="POST" action="/sair"><button class="sm" style="background:transparent;color:#cfd2d6;border-color:#3a3f45">Sair</button></form>
+	</div>
+</header>
+
+{#if data.me.plan === 'trial' && data.me.trialLeft !== null}
+	<div class="trial wrap mut">Teste grátis: faltam {data.me.trialLeft} dias.</div>
+{:else if data.me.plan === 'aprendiz'}
+	<div class="trial wrap mut">Plano grátis de instrutor em formação.</div>
+{/if}
+
+<main class="wrap" style="padding-bottom:96px">
+	{@render children()}
+</main>
+
+<nav class="tabs" aria-label="Painel">
+	{#each tabs as t (t.href)}
+		<a href={t.href} aria-current={current(t.href) ? 'page' : undefined}>
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
+			{t.label}
+		</a>
+	{/each}
+</nav>
+
+<style>
+	.trial { padding-block: 6px; font-size: 13px; }
+	.tabs { position: fixed; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+	.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 10px; min-height: 56px; font-size: 12px; color: var(--mut); text-decoration: none; }
+	.tabs a[aria-current='page'] { color: var(--ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--y); }
+	.tabs svg { width: 22px; height: 22px; }
+	@media (min-width: 760px) { .tabs { max-width: 720px; margin: 0 auto; border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; } }
+</style>
