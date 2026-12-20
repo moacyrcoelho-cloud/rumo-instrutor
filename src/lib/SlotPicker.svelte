@@ -66,6 +66,7 @@
 				</li>
 			{/each}
 		</ul>
+		{#if selected.length > 1}<button type="button" class="sm" style="margin-top:8px" onclick={() => (selected = [])}>Limpar escolha</button>{/if}
 	{/if}
 </div>
 {#each selected as s (s)}<input type="hidden" name="aula" value={s} />{/each}
