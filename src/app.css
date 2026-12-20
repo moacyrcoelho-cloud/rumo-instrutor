@@ -69,6 +69,7 @@ textarea { min-height: 80px; }
 .topbar .wrap { display: flex; align-items: center; gap: 12px; padding-block: 12px; }
 .logo { font-weight: 800; font-stretch: 115%; font-size: 19px; text-decoration: none; color: #f4f1e8; }
 .logo span { color: var(--y); }
+.topbar .sm { color: var(--ink); }
 .av { width: 64px; height: 64px; border-radius: 50%; background: var(--y); color: #16181b; display: grid; place-items: center; font-weight: 800; font-size: 24px; flex: none; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 td, th { text-align: start; padding: 6px 4px; border-bottom: 1px solid var(--line); }
