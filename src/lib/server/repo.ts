@@ -39,6 +39,38 @@ export async function takenAndBlocks(db: D1Database, instructorId: string, from:
 	return { taken: taken.results as Taken, blocks: blocks.results as Taken };
 }
 
+/** Prazo para pagar uma reserva feita pela página pública, em horas. */
+export const HOLD_HOURS = 2;
+let lastExpire = 0;
+
+/**
+ * Reserva com Pix não pago e sem "Já paguei" vence depois de HOLD_HOURS: a compra é cancelada
+ * e as aulas marcadas com ela voltam a ficar livres. Só vale para quem tem chave Pix cadastrada
+ * (sem chave, o pagamento é combinado no WhatsApp). Roda no máximo uma vez por minuto.
+ */
+export async function expireHolds(db: D1Database) {
+	if (Date.now() - lastExpire < 60_000) return;
+	lastExpire = Date.now();
+	await db.batch([
+		db.prepare(
+			`UPDATE purchases SET status = 'cancelled', expired = 1
+			 WHERE status = 'pending' AND claimed_at IS NULL AND created_at < datetime('now', '-${HOLD_HOURS} hours')
+			 AND EXISTS (SELECT 1 FROM lessons l WHERE l.purchase_id = purchases.id)
+			 AND instructor_id IN (SELECT id FROM instructors WHERE pix_key != '')`
+		),
+		db.prepare(
+			`UPDATE lessons SET status = 'cancelled'
+			 WHERE status = 'scheduled' AND purchase_id IN (SELECT id FROM purchases WHERE expired = 1)`
+		)
+	]);
+}
+
+/** Hora local (HH:MM) e data em que uma reserva vence. */
+export function holdDeadline(inst: Instructor, createdAtUtc: string) {
+	const at = new Date(createdAtUtc.replace(' ', 'T') + 'Z');
+	return nowIn(inst.tz, new Date(at.getTime() + HOLD_HOURS * 3600_000));
+}
+
 /** Horários livres agora, para os próximos dias. */
 export async function availability(db: D1Database, inst: Instructor) {
 	const n = now(inst);

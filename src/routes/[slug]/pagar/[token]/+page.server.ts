@@ -1,9 +1,9 @@
-import { error } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import QRCode from 'qrcode';
 import { getDB, type Purchase } from '#lib/server/db.ts';
-import { instructorBySlug } from '#lib/server/repo.ts';
+import { holdDeadline, instructorBySlug, now } from '#lib/server/repo.ts';
 import { pixPayload } from '#lib/pix.ts';
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
 	const db = getDB();
@@ -49,6 +49,11 @@ export const load: PageServerLoad = async ({ params }) => {
 	}
 	return {
 		purchase: { name: p.package_name, price_cents: p.price_cents, status: p.status, lessons: p.lessons },
+		today: now(inst).date,
+		claimed: !!p.claimed_at,
+		expired: !!p.expired,
+		// Prazo para pagar: só quando há horário reservado com esta compra e o aluno ainda não avisou que pagou.
+		deadline: p.status === 'pending' && !p.claimed_at && booked.length && inst.pix_key ? holdDeadline(inst, p.created_at) : null,
 		studentName: p.buyer_name || student?.name || '',
 		studentLink: student ? `/a/${student.token}` : null,
 		first,
@@ -56,4 +61,19 @@ export const load: PageServerLoad = async ({ params }) => {
 		code,
 		qr
 	};
+};
+
+export const actions: Actions = {
+	/** Aluno avisa que pagou: a reserva para de vencer e o instrutor vê o aviso no painel. */
+	paguei: async ({ params }) => {
+		const db = getDB();
+		const inst = await instructorBySlug(db, params.slug);
+		if (!inst) error(404, 'Página não encontrada');
+		const r = await db
+			.prepare(`UPDATE purchases SET claimed_at = COALESCE(claimed_at, datetime('now')) WHERE token = ? AND instructor_id = ? AND status = 'pending'`)
+			.bind(params.token, inst.id)
+			.run();
+		if (!r.meta.changes) return fail(400, { error: 'Esta reserva não está mais aberta.' });
+		return { ok: true };
+	}
 };

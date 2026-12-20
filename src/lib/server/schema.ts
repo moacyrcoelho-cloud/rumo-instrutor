@@ -145,5 +145,10 @@ export const MIGRATIONS: string[][] = [
 	[
 		// Aula marcada junto com uma compra (para liberar os horários se a compra for cancelada).
 		`ALTER TABLE lessons ADD COLUMN purchase_id TEXT`
+	],
+	[
+		// Aluno tocou em "Já paguei": a reserva não vence mais sozinha.
+		`ALTER TABLE purchases ADD COLUMN claimed_at TEXT`,
+		`ALTER TABLE purchases ADD COLUMN expired INTEGER NOT NULL DEFAULT 0`
 	]
 ];

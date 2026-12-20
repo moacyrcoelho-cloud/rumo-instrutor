@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { brl, calendarLink, fmtDay } from '#lib/dates.ts';
 	import { waLink } from '#lib/whatsapp.ts';
+	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	let copied = $state(false);
-	let paid = $state(false);
+	let sending = $state(false);
+	const paid = $derived(data.claimed || !!form?.ok);
 	const first = $derived(data.pub.name.split(' ')[0]);
 
 	async function copy() {
@@ -28,7 +30,9 @@
 
 <svelte:head><title>Pagamento · {data.pub.name}</title></svelte:head>
 
-{#if data.booked.length > 1}
+{#if data.purchase.status === 'cancelled'}
+	<!-- reserva vencida ou cancelada: nada de horário reservado -->
+{:else if data.booked.length > 1}
 	<div class="okmsg">
 		<b>{data.booked.length} aulas reservadas:</b>
 		<ul class="bk">
@@ -44,12 +48,25 @@
 {#if data.purchase.status === 'paid'}
 	<h1>Pagamento confirmado</h1>
 	<p>{first} já confirmou o recebimento. Até a aula!</p>
+{:else if data.purchase.status === 'cancelled'}
+	<h1>{data.expired ? 'Reserva vencida' : 'Pedido cancelado'}</h1>
+	<p>
+		{data.expired
+			? 'O Pix não foi pago dentro do prazo, então os horários foram liberados para outros alunos.'
+			: `${first} cancelou este pedido e os horários foram liberados.`}
+		Se você já pagou, fale com {first} pelo WhatsApp.
+	</p>
+	{#if data.pub.phone}<a class="btn wa block" href={waLink(data.pub.phone, `Oi, ${first}! Aqui é ${data.studentName}. Sobre o pedido ${data.purchase.name} de ${brl(data.purchase.price_cents)}:`)} target="_blank" rel="noopener">Falar com {first} no WhatsApp</a>{/if}
+	<a class="btn alt block" style="margin-top:10px" href="/{data.pub.slug}">Ver horários de novo</a>
 {:else if paid}
 	<h1>Pronto!</h1>
-	<p>Mande o comprovante para {first} pelo WhatsApp. Quando o pagamento for confirmado, sua aula fica garantida.</p>
+	<p>Avisamos {first} que você pagou, e seus horários continuam reservados. Agora mande o comprovante pelo WhatsApp. Quando {first} confirmar o recebimento, a aula fica garantida.</p>
 	{#if data.pub.phone}<a class="btn wa block" href={proof} target="_blank" rel="noopener">Mandar comprovante no WhatsApp</a>{/if}
 {:else}
 	<h1>Pague com Pix</h1>
+	{#if data.deadline}
+		<p class="warnmsg">Pague e toque em <b>Já paguei</b> até as <b>{data.deadline.time}</b>{data.deadline.date !== data.today ? ` de ${fmtDay(data.deadline.date)}` : ''}. Depois disso, a reserva vence e os horários voltam a ficar livres.</p>
+	{/if}
 	<div class="card" style="text-align:center">
 		<div class="mut">Valor</div>
 		<div class="big">{brl(data.purchase.price_cents)}</div>
@@ -60,7 +77,20 @@
 		<label for="pix">Pix copia e cola</label>
 		<div class="pix" id="pix">{data.code}</div>
 		<button class="btn alt block" type="button" onclick={copy}>{copied ? 'Código copiado' : 'Copiar código'}</button>
-		<button class="btn block" type="button" onclick={() => (paid = true)}>Já paguei</button>
+		<form
+			method="POST"
+			action="?/paguei"
+			use:enhance={() => {
+				sending = true;
+				return async ({ update }) => {
+					await update({ reset: false });
+					sending = false;
+				};
+			}}
+		>
+			<button class="btn block" disabled={sending}>{sending ? 'Avisando…' : 'Já paguei'}</button>
+		</form>
+		{#if form?.error}<p class="err">{form.error}</p>{/if}
 		<p class="mut" style="margin-top:8px">O dinheiro vai direto para a conta de {first}. O Rumo não fica com nada.</p>
 	{:else}
 		<p class="err">{first} ainda não cadastrou a chave Pix. Combine o pagamento pelo WhatsApp.</p>
@@ -75,7 +105,7 @@
 	</div>
 {/if}
 
-{#if data.studentLink}
+{#if data.studentLink && data.purchase.status !== 'cancelled'}
 	<div class="card" style="margin-top:18px">
 		<b>Guarde este link</b>
 		<p class="mut">Nele você marca as próximas aulas e acompanha sua evolução.</p>

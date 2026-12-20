@@ -70,6 +70,8 @@ export type Purchase = {
 	buyer_name: string;
 	lesson_date: string;
 	lesson_time: string;
+	claimed_at: string | null;
+	expired: number;
 };
 
 export type Lesson = {
