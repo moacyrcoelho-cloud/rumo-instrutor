@@ -47,6 +47,8 @@
 	$effect(() => {
 		const free = new Set(days.flatMap((d) => d.slots.map((t) => `${d.date} ${t}`)));
 		if (selected.some((s) => !free.has(s))) selected = selected.filter((s) => free.has(s));
+		// O limite pode diminuir (ex.: aluno troca para pagar na aula): fica só o que cabe.
+		if (selected.length > max) selected = selected.slice(0, max);
 	});
 
 	function toggle(date: string, time: string) {
@@ -114,11 +116,11 @@
 	.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 	.wk { text-align: center; font-size: 12px; color: var(--mut); padding-bottom: 2px; }
 	.d { position: relative; aspect-ratio: 1; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
-	.d[aria-current='true'] { background: var(--asf); color: #fff; border-color: var(--asf); }
+	.d[aria-current='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.d:focus-visible { outline: 3px solid var(--y); outline-offset: 1px; }
 	.d.none { background: transparent; border-color: transparent; color: var(--mut); opacity: 0.45; font-weight: 500; cursor: default; }
 	.leg { margin: 8px 0 0; font-size: 13px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-	.sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; background: var(--line); opacity: 0.6; }
+	.sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; background: var(--mut); opacity: 0.35; }
 	.sw.on { background: var(--bg); border: 1px solid var(--ink); opacity: 1; }
 	.dot { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; border-radius: 99px; background: var(--y); color: #16181b; font-style: normal; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
 	.off span { opacity: 0.4; cursor: default; }

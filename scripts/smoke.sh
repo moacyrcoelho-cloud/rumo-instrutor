@@ -16,11 +16,10 @@ AG=$(c "$B/carla-mendes/agendar?p=$PKG"); SL=($(echo "$AG" | grep -oE 'type="che
 rm -f /tmp/jar2; c2() { curl -s -H "Origin: $B" -H "Accept: text/html" -b /tmp/jar2 -c /tmp/jar2 "$@"; }
 LOC=$(c2 -o /dev/null -w "%{redirect_url}" -X POST --data-urlencode "nome=Lucas Pereira" --data-urlencode "telefone=(47) 99130-2271" -d "ladv=on&resp_nome=Ana Pereira&resp_telefone=47988001122&pacote=$PKG" --data-urlencode "aula=${SL[0]/_/ }" --data-urlencode "aula=${SL[1]/_/ }" --data-urlencode "aula=${SL[2]/_/ }" "$B/carla-mendes/agendar"); echo "booking -> $LOC"
 P=$(c2 "$LOC"); echo "$P" | grep -oE '00020126[^<]+' | head -1; echo "$P" | grep -c "<svg"
-echo "--- mesmo horário de novo"; c2 -X POST --data-urlencode "nome=Outro Aluno" -d "telefone=47999990000&data=$DAY&hora=$HR&pacote=$PKG" "$B/carla-mendes/agendar" | txt | grep -oE "acabou de ser ocupado" | head -1
+echo "--- mesmo horário de novo"; c2 -X POST --data-urlencode "nome=Outro Aluno" -d "telefone=47999990000&pacote=$PKG" --data-urlencode "aula=$DAY $HR" "$B/carla-mendes/agendar?p=$PKG" | txt | grep -oE "acabou de ser ocupado" | head -1
 echo "--- aluno não marca mais aulas antes do Pix confirmado"; AL0=$(echo "$P" | grep -oE '/a/[A-Za-z0-9_-]+' | head -1); c2 $B$AL0 | txt | grep -oE "assim que Carla confirmar o seu pagamento" | head -1
-echo "--- telefone de aluno que já existe"; rm -f /tmp/jar4; S4=$(curl -s "$B/carla-mendes/agendar?p=$PKG" | grep -oE 'type="checkbox" value="[0-9-]+ [0-9:]+"' | head -1 | grep -oE '[0-9]{4}-[0-9-]+ [0-9:]+'); D4=${S4% *}; H4=${S4#* }
-L4=$(curl -s -H "Origin: $B" -H "Accept: text/html" -b /tmp/jar4 -c /tmp/jar4 -o /dev/null -w "%{redirect_url}" -X POST --data-urlencode "nome=Fulano Estranho" -d "telefone=47991302271&data=$D4&hora=$H4&pacote=$PKG" "$B/carla-mendes/agendar")
-P4=$(curl -s "$L4"); echo "$P4" | grep -c "/a/" ; echo "$P4" | txt | grep -oE "Já é aluno de Carla" | head -1; c2 $B$AL0 | txt | grep -oE "Olá, [A-Za-zÀ-ú]+" | head -1
+echo "--- mesmo WhatsApp com pedido em aberto não faz outro"; S4=$(curl -s "$B/carla-mendes/agendar?p=$PKG" | grep -oE 'type="checkbox" value="[0-9-]+ [0-9:]+"' | head -1 | grep -oE '[0-9]{4}-[0-9-]+ [0-9:]+')
+curl -s -H "Origin: $B" -H "Accept: text/html" -X POST --data-urlencode "nome=Fulano Estranho" -d "telefone=47991302271&pacote=$PKG" --data-urlencode "aula=$S4" "$B/carla-mendes/agendar?p=$PKG" | txt | grep -oE "já tem um pedido esperando pagamento" | head -1; c2 $B$AL0 | txt | grep -oE "Olá, [A-Za-zÀ-ú]+" | head -1
 echo "--- 3 aulas marcadas na compra"; c $B/painel/agenda | txt | grep -oE "Lucas Pereira" | wc -l
 echo "--- painel hoje"; c $B/painel | txt | grep -oE "A confirmar [0-9]+|Lucas Pereira" | head -3
 echo "--- alunos"; SID=$(c $B/painel/alunos | grep -oE '/painel/alunos/[a-f0-9-]{36}' | head -1); echo $SID; c $B$SID | txt | grep -oE "Resumo da semana para Ana|saldo [0-9-]+" | head -3

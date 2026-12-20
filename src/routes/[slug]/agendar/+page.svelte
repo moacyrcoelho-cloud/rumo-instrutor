@@ -7,6 +7,10 @@
 	let { data, form }: PageProps = $props();
 	let busy = $state(false);
 	let minor = $state(false);
+	// svelte-ignore state_referenced_locally
+	let pay = $state(form?.method === 'cash' ? 'dinheiro' : 'pix');
+	// Pagando na aula, só a primeira aula fica reservada sem pagamento.
+	const max = $derived(data.cash && pay === 'dinheiro' ? 1 : data.pkg.lessons);
 	const slug = $derived(data.pub.slug);
 	// svelte-ignore state_referenced_locally
 	let chosen = $state<string[]>(form?.chosen ?? []);
@@ -35,8 +39,8 @@
 		}}
 	>
 		<input type="hidden" name="pacote" value={data.pkg.id} />
-		{#if many}<p class="mut" style="margin-top:0">Seu pacote tem {data.pkg.lessons} aulas. Marque quantas quiser agora; as que faltarem você marca depois, pelo link que vai receber, quando o Pix for confirmado.</p>{/if}
-		<SlotPicker days={data.days} max={data.pkg.lessons} dur={data.pub.lessonMin} bind:selected={chosen} />
+		{#if many}<p class="mut" style="margin-top:0">Seu pacote tem {data.pkg.lessons} aulas. Marque quantas quiser agora; as que faltarem você marca depois, pelo link que vai receber, quando o pagamento for confirmado.</p>{/if}
+		<SlotPicker days={data.days} {max} dur={data.pub.lessonMin} bind:selected={chosen} />
 
 		<h2>Seus dados</h2>
 		<p class="mut">Sem senha e sem instalar nada.</p>
@@ -58,8 +62,8 @@
 		{#if data.cash}
 			<h2>Como vai pagar?</h2>
 			<div class="pay">
-				<label><input type="radio" name="pagamento" value="pix" checked={form?.method !== 'cash'} /><span><b>Pix agora</b><small>Garante os horários na hora.</small></span></label>
-				<label><input type="radio" name="pagamento" value="dinheiro" checked={form?.method === 'cash'} /><span><b>Pagar na aula</b><small>Você paga para {data.pub.name.split(' ')[0]} no dia da primeira aula, em Pix ou dinheiro.</small></span></label>
+				<label><input type="radio" name="pagamento" value="pix" bind:group={pay} /><span><b>Pix agora</b><small>Reserva todas as aulas que você escolher.</small></span></label>
+				<label><input type="radio" name="pagamento" value="dinheiro" bind:group={pay} /><span><b>Pagar na aula</b><small>Você paga para {data.pub.name.split(' ')[0]} no dia da primeira aula, em Pix ou dinheiro. Reserva só a primeira aula agora{many ? '; as outras você marca depois do pagamento' : ''}.</small></span></label>
 			</div>
 		{/if}
 

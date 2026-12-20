@@ -1,5 +1,5 @@
 import { getDB } from '#lib/server/db.ts';
-import { activeWaitlist, holdDeadline, now, openOffers, requireInstructor, scheduleOf } from '#lib/server/repo.ts';
+import { activeWaitlist, holdExpiry, now, openOffers, requireInstructor, scheduleOf } from '#lib/server/repo.ts';
 import { addDays } from '#lib/dates.ts';
 import { lessonActions } from './actions';
 import type { Actions, PageServerLoad } from './$types';
@@ -43,7 +43,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		await db
 			.prepare(
 				`SELECT p.id, p.token, p.package_name, p.price_cents, p.created_at, p.claimed_at, p.method, s.name, s.phone,
-				   EXISTS (SELECT 1 FROM lessons l WHERE l.purchase_id = p.id AND l.status = 'scheduled') AS held
+				   (SELECT MIN(l.date || ' ' || l.time) FROM lessons l WHERE l.purchase_id = p.id AND l.status = 'scheduled') AS held
 				 FROM purchases p JOIN students s ON s.id = p.student_id
 				 WHERE p.instructor_id = ? AND p.status = 'pending' ORDER BY p.created_at DESC`
 			)
@@ -58,12 +58,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				method: string;
 				name: string;
 				phone: string;
-				held: number;
+				held: string | null;
 			}>()
 	).results.map((p) => ({
 		...p,
 		// Reserva que vence sozinha se o aluno não pagar (só com chave Pix e horário reservado).
-		deadline: p.method !== 'cash' && !p.claimed_at && p.held && inst.pix_key ? holdDeadline(inst, p.created_at) : null
+		deadline: p.method !== 'cash' && !p.claimed_at && p.held && inst.pix_key ? holdExpiry(inst.tz, p.created_at, p.held) : null
 	}));
 	const offers = await openOffers(db, inst);
 	const waitlist = offers.length ? await activeWaitlist(db, inst.id) : [];

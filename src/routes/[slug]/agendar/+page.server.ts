@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { getDB, type Package } from '#lib/server/db.ts';
-import { availability, bookPackage, chosenLessons, instructorBySlug, isBlocked, SlotTakenError, upsertStudent } from '#lib/server/repo.ts';
+import { availability, bookPackage, chosenLessons, hasOpenOrder, instructorBySlug, isBlocked, SlotTakenError, upsertStudent } from '#lib/server/repo.ts';
 import { bookableDays } from '#lib/slots.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -45,13 +45,23 @@ export const actions: Actions = {
 		if (values.guardian_phone && !cleanPhone(values.guardian_phone))
 			return fail(400, { ...values, error: 'O WhatsApp do responsável precisa ter DDD.' });
 		if (await isBlocked(db, inst.id, values.phone)) return fail(403, { ...values, error: `Para marcar aulas, fale com ${inst.name.split(' ')[0]} pelo WhatsApp.` });
+		// Um pedido em aberto por WhatsApp: evita que alguém prenda a agenda com vários pedidos sem pagar.
+		if (await hasOpenOrder(db, inst.id, values.phone))
+			return fail(409, {
+				...values,
+				error: `Este WhatsApp já tem um pedido esperando pagamento. Pague esse pedido ou fale com ${inst.name.split(' ')[0]} antes de fazer outro.`
+			});
 		const pkg = await db
 			.prepare('SELECT * FROM packages WHERE id = ? AND instructor_id = ? AND active = 1')
 			.bind(values.pkg, inst.id)
 			.first<Package>();
 		if (!pkg) return fail(400, { ...values, error: 'Esse pacote não está mais disponível.' });
 		const a = await availability(db, inst);
-		const picked = chosenLessons(f, a, pkg.lessons);
+		// Pagando na aula, só a primeira aula fica reservada sem pagamento.
+		const cash = values.method === 'cash';
+		if (cash && new Set(values.chosen).size > 1)
+			return fail(400, { ...values, error: `Pagando na aula, você reserva só a primeira aula agora. As outras você marca depois que ${inst.name.split(' ')[0]} confirmar o pagamento.` });
+		const picked = chosenLessons(f, a, cash ? 1 : pkg.lessons);
 		if (!picked.list) return fail(409, { ...values, error: picked.error });
 		const student = await upsertStudent(db, inst.id, {
 			name: values.name,

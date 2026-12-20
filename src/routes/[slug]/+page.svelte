@@ -14,7 +14,7 @@
 
 <svelte:head>
 	<title>{p.name} · Aulas de direção</title>
-	<meta name="description" content="Agende aulas de direção com {p.name}{p.city ? ` em ${p.city}` : ''}. Pagamento por Pix." />
+	<meta name="description" content="Agende aulas de direção com {p.name}{p.city ? ` em ${p.city}` : ''}. Pagamento por Pix{p.cash ? ' ou na aula' : ''}." />
 </svelte:head>
 
 <section class="hero card">
@@ -54,7 +54,7 @@
 	<p class="mut">Os pacotes ainda não foram cadastrados.</p>
 {/each}
 
-<p class="mut">Pagamento por Pix direto para {p.name.split(' ')[0]}. Sem taxa para você.</p>
+<p class="mut">Pagamento por Pix direto para {p.name.split(' ')[0]}{p.cash ? ', ou na hora da aula' : ''}. Sem taxa para você.</p>
 
 <div class="card">
 	<b>Não achou um horário bom?</b>
