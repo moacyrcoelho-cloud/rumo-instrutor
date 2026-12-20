@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { fmtDay, WEEKDAYS, weekday } from '#lib/dates.ts';
+	import { calendarLink, fmtDay, WEEKDAYS, weekday } from '#lib/dates.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -34,12 +34,15 @@
 	{#each data.upcoming as l (l.id)}
 		<div class="card row">
 			<span><b>{fmtDay(l.date)}</b> às {l.time}</span>
+			<div class="row start">
+			<a class="sm" href={calendarLink(`Aula de direção com ${data.instructor.name.split(' ')[0]}`, l.date, l.time)} target="_blank" rel="noopener">Pôr na agenda</a>
 			{#if l.cancellable}
 				<form method="POST" action="?/desmarcar" use:enhance={done}>
 					<input type="hidden" name="aula" value={l.id} />
 					<button class="sm" disabled={busy}>Desmarcar</button>
 				</form>
 			{/if}
+			</div>
 		</div>
 	{:else}
 		<p class="mut">Nenhuma aula marcada.</p>
@@ -73,6 +76,13 @@
 
 	{#if data.past.length}
 		<h2>Aulas feitas</h2>
-		<p class="mut">{data.past.length} aula(s) até agora.</p>
+		<p class="mut">{data.past.filter((l) => l.status !== 'missed').length} aula(s) até agora.</p>
+		{#each [...data.past].reverse() as l (l.id)}
+			<div class="card">
+				<b>{fmtDay(l.date)}</b> <span class="mut">às {l.time}</span>
+				{#if l.status === 'missed'}<span class="tag off">faltou</span>{/if}
+				{#if l.note}<div>{l.note}</div>{/if}
+			</div>
+		{/each}
 	{/if}
 </main>

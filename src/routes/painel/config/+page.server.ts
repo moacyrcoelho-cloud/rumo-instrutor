@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { fail, redirect } from '@sveltejs/kit';
 import { getDB, id, type Package } from '#lib/server/db.ts';
 import { RESERVED_SLUGS, requireInstructor, scheduleOf } from '#lib/server/repo.ts';
@@ -22,7 +23,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		schedule: scheduleOf(inst),
 		packages,
 		ufs: UFS,
-		origin: url.origin
+		origin: url.origin,
+		qr: inst.slug ? await QRCode.toString(`${url.origin}/${inst.slug}`, { type: 'svg', margin: 2, errorCorrectionLevel: 'M' }) : null
 	};
 };
 
@@ -91,7 +93,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const sched: Record<string, string[]> = {};
 		for (let d = 0; d < 7; d++) {
-			const times = parseTimes(String(f.get(`d${d}`) ?? ''));
+			const times = parseTimes(f.getAll(`d${d}`).map(String).join(', '));
 			if (times.length) sched[String(d)] = times;
 		}
 		if (!Object.keys(sched).length) return fail(400, { section: 'horarios', error: 'Cadastre pelo menos um horário.' });

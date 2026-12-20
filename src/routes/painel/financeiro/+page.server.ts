@@ -1,4 +1,6 @@
-import { getDB } from '#lib/server/db.ts';
+import { fail } from '@sveltejs/kit';
+import { getDB, id } from '#lib/server/db.ts';
+import { isDate } from '#lib/dates.ts';
 import { now, requireInstructor } from '#lib/server/repo.ts';
 import { lessonActions } from '../actions';
 import type { Actions, PageServerLoad } from './$types';
@@ -24,6 +26,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			.bind(inst.id, m)
 			.all<{ id: string; token: string; package_name: string; price_cents: number; status: string; created_at: string; paid_at: string | null; student_id: string; name: string; phone: string }>()
 	).results;
+	const expenses = (
+		await db
+			.prepare('SELECT id, date, kind, description, amount_cents FROM expenses WHERE instructor_id = ? AND substr(date, 1, 7) = ? ORDER BY date DESC, created_at DESC')
+			.bind(inst.id, m)
+			.all<{ id: string; date: string; kind: string; description: string; amount_cents: number }>()
+	).results;
 	const received = rows.filter((r) => r.status === 'paid' && r.paid_at?.startsWith(m));
 	const pending = rows.filter((r) => r.status === 'pending');
 	return {
@@ -31,8 +39,36 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		received, pending,
 		totalReceived: received.reduce((a, r) => a + r.price_cents, 0),
 		totalPending: pending.reduce((a, r) => a + r.price_cents, 0),
+		expenses,
+		totalExpenses: expenses.reduce((a, r) => a + r.amount_cents, 0),
+		today: now(inst).date,
 		name: inst.name, slug: inst.slug, origin: url.origin
 	};
 };
 
-export const actions: Actions = lessonActions;
+const KINDS = ['Combustível', 'Manutenção', 'Lavagem', 'Seguro e impostos', 'Outros'];
+
+export const actions: Actions = {
+	...lessonActions,
+	gasto: async ({ request, locals }) => {
+		const inst = requireInstructor(locals);
+		const f = await request.formData();
+		const kind = String(f.get('tipo') ?? '');
+		const date = String(f.get('data') ?? '');
+		const amount = Math.round(Number(String(f.get('valor') ?? '').replace(/\./g, '').replace(',', '.')) * 100);
+		if (!KINDS.includes(kind) || !isDate(date) || !(amount >= 1 && amount <= 100_000_00))
+			return fail(400, { section: 'gasto', error: 'Confira o tipo, a data e o valor.' });
+		const desc = String(f.get('descricao') ?? '').trim().slice(0, 80);
+		await getDB()
+			.prepare('INSERT INTO expenses (id, instructor_id, date, kind, description, amount_cents) VALUES (?, ?, ?, ?, ?, ?)')
+			.bind(id(), inst.id, date, kind, desc, amount)
+			.run();
+		return { section: 'gasto', ok: 'Gasto anotado.' };
+	},
+	apagar_gasto: async ({ request, locals }) => {
+		const inst = requireInstructor(locals);
+		const f = await request.formData();
+		await getDB().prepare('DELETE FROM expenses WHERE id = ? AND instructor_id = ?').bind(String(f.get('gasto')), inst.id).run();
+		return { section: 'gasto', ok: 'Gasto apagado.' };
+	}
+};

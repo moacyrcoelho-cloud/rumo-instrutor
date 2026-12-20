@@ -111,5 +111,18 @@ export const MIGRATIONS: string[][] = [
 			instructor_id TEXT NOT NULL REFERENCES instructors(id),
 			expires_at INTEGER NOT NULL
 		)`
+	],
+	[
+		`ALTER TABLE lessons ADD COLUMN note TEXT NOT NULL DEFAULT ''`,
+		`CREATE TABLE expenses (
+			id TEXT PRIMARY KEY,
+			instructor_id TEXT NOT NULL REFERENCES instructors(id),
+			date TEXT NOT NULL,
+			kind TEXT NOT NULL,
+			description TEXT NOT NULL DEFAULT '',
+			amount_cents INTEGER NOT NULL,
+			created_at TEXT NOT NULL DEFAULT (datetime('now'))
+		)`,
+		`CREATE INDEX expenses_instructor ON expenses(instructor_id, date)`
 	]
 ];

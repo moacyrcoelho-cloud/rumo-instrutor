@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { brl, fmtDay } from '#lib/dates.ts';
+	import { brl, calendarLink, fmtDay } from '#lib/dates.ts';
 	import { waLink } from '#lib/whatsapp.ts';
 	import type { PageProps } from './$types';
 
@@ -29,7 +29,7 @@
 <svelte:head><title>Pagamento · {data.pub.name}</title></svelte:head>
 
 {#if data.first}
-	<p class="okmsg">Horário reservado: {fmtDay(data.first.date)} às {data.first.time}.</p>
+	<p class="okmsg">Horário reservado: {fmtDay(data.first.date)} às {data.first.time}. <a href={calendarLink(`Aula de direção com ${first}`, data.first.date, data.first.time)} target="_blank" rel="noopener">Pôr na minha agenda</a></p>
 {/if}
 
 {#if data.purchase.status === 'paid'}

@@ -8,6 +8,17 @@
 	const i = $derived(data.inst);
 	const keep = () => async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => update({ reset: false });
 	let copied = $state(false);
+	const DAYS = [1, 2, 3, 4, 5, 6, 0];
+	const BASE_HOURS = Array.from({ length: 16 }, (_, h) => `${String(h + 6).padStart(2, '0')}:00`);
+	// svelte-ignore state_referenced_locally
+	let sched = $state<Record<number, string[]>>(Object.fromEntries(DAYS.map((d) => [d, [...(data.schedule[String(d)] ?? [])]])));
+	const hoursFor = (d: number) => [...new Set([...BASE_HOURS, ...sched[d]])].sort();
+	function toggle(d: number, t: string, on: boolean) {
+		sched[d] = on ? [...new Set([...sched[d], t])].sort() : sched[d].filter((x) => x !== t);
+	}
+	function copyMonday() {
+		for (const d of [2, 3, 4, 5]) sched[d] = [...sched[1]];
+	}
 	const link = $derived(`${data.origin}/${i.slug}`);
 	async function copy() {
 		try {
@@ -36,6 +47,17 @@
 			<a class="sm" href="/{i.slug}" target="_blank" rel="noopener">Ver como o aluno vê</a>
 			<a class="sm" href="/painel/espera">Lista de espera</a>
 		</div>
+		{#if data.qr}
+			<details style="margin-top:8px">
+				<summary>QR code para o carro ou cartão</summary>
+				<div class="qr">
+					<!-- svg gerado no servidor a partir do seu link -->
+					{@html data.qr}
+					<p class="mut">Quem apontar a câmera do celular cai direto na sua página. Imprima e cole no vidro do carro ou no seu cartão de visita.</p>
+					<a class="sm" href="data:image/svg+xml;charset=utf-8,{encodeURIComponent(data.qr)}" download="qr-{i.slug}.svg">Baixar QR code</a>
+				</div>
+			</details>
+		{/if}
 	</div>
 {/if}
 
@@ -100,11 +122,20 @@
 	</details>
 
 	<h2 id="horarios">Horários de aula</h2>
-	<p class="mut">Digite o início de cada aula, separado por vírgula. Deixe vazio o dia que não trabalha.</p>
+	<p class="mut">Toque nos horários em que cada aula começa. Dia sem nada marcado fica fechado.</p>
 	<form method="POST" action="?/horarios" use:enhance={keep}>
-		{#each [1, 2, 3, 4, 5, 6, 0] as d (d)}
-			<label for="d{d}">{WEEKDAYS_LONG[d]}</label>
-			<input id="d{d}" name="d{d}" type="text" value={(data.schedule[String(d)] ?? []).join(', ')} placeholder="Ex.: 7, 8, 9, 14, 15" />
+		{#each DAYS as d (d)}
+			<fieldset class="day">
+				<legend>{WEEKDAYS_LONG[d]} <span class="mut">{sched[d].length ? `${sched[d].length} horário(s)` : 'fechado'}</span></legend>
+				<div class="hrs">
+					{#each hoursFor(d) as t (t)}
+						<label><input type="checkbox" name="d{d}" value={t} checked={sched[d].includes(t)} onchange={(e) => toggle(d, t, e.currentTarget.checked)} /><span>{t}</span></label>
+					{/each}
+				</div>
+				{#if d === 1}
+					<button type="button" class="sm" onclick={copyMonday}>Repetir os horários de segunda de terça a sexta</button>
+				{/if}
+			</fieldset>
 		{/each}
 		{#if msg('horarios')?.error}<p class="err">{msg('horarios')?.error}</p>{/if}
 		{#if msg('horarios')?.ok}<p class="okmsg">{msg('horarios')?.ok}</p>{/if}
@@ -115,5 +146,15 @@
 <style>
 	.g { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
 	.pk label { margin-top: 6px; }
+	.qr :global(svg) { width: 200px; height: 200px; display: block; background: #fff; border-radius: 10px; }
+	.day { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 10px 12px 12px; margin: 0 0 10px; }
+	.day legend { font-weight: 700; padding: 0 4px; }
+	.hrs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; }
+	@media (min-width: 600px) { .hrs { grid-template-columns: repeat(8, 1fr); } }
+	.hrs label { margin: 0; position: relative; }
+	.hrs input { position: absolute; opacity: 0; pointer-events: none; }
+	.hrs span { display: flex; align-items: center; justify-content: center; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; background: var(--bg); }
+	.hrs input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	.hrs input:focus-visible + span { outline: 2px solid var(--y); outline-offset: 2px; }
 	@media (max-width: 480px) { .g { grid-template-columns: 1fr 1fr; } .g > :first-child { grid-column: 1 / -1; } }
 </style>

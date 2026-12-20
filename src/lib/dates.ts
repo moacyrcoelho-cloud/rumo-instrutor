@@ -62,3 +62,20 @@ export function saldoText(left: number) {
 	if (left < 0) return left === -1 ? '1 aula a cobrar' : `${-left} aulas a cobrar`;
 	return 'sem saldo';
 }
+
+/** Link do Google Agenda para uma aula (data/hora local do instrutor). */
+export function calendarLink(title: string, date: string, time: string, details = '', minutes = 50) {
+	const [h, m] = time.split(':').map(Number);
+	const end = h * 60 + m + minutes;
+	const endDate = end >= 1440 ? addDays(date, 1) : date;
+	const e = end % 1440;
+	const stamp = (d: string, hh: number, mm: number) => `${d.replace(/-/g, '')}T${String(hh).padStart(2, '0')}${String(mm).padStart(2, '0')}00`;
+	const q = new URLSearchParams({
+		action: 'TEMPLATE',
+		text: title,
+		dates: `${stamp(date, h, m)}/${stamp(endDate, Math.floor(e / 60), e % 60)}`,
+		ctz: TZ,
+		details
+	});
+	return `https://calendar.google.com/calendar/render?${q}`;
+}

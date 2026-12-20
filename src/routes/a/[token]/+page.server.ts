@@ -28,9 +28,9 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const a = await availability(db, inst);
 	const lessons = (
 		await db
-			.prepare(`SELECT id, date, time, status FROM lessons WHERE student_id = ? AND status != 'cancelled' ORDER BY date, time`)
+			.prepare(`SELECT id, date, time, status, note FROM lessons WHERE student_id = ? AND status != 'cancelled' ORDER BY date, time`)
 			.bind(s.id)
-			.all<Pick<Lesson, 'id' | 'date' | 'time' | 'status'>>()
+			.all<Pick<Lesson, 'id' | 'date' | 'time' | 'status' | 'note'>>()
 	).results;
 	const balance = await studentBalance(db, s.id);
 	const skills = parseJSON<Record<string, number>>(s.skills, {});

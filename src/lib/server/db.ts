@@ -70,6 +70,7 @@ export type Lesson = {
 	date: string;
 	time: string;
 	status: 'scheduled' | 'done' | 'missed' | 'cancelled';
+	note: string;
 	created_at: string;
 };
 

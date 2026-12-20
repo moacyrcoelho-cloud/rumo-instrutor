@@ -19,10 +19,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const s = await getStudent(inst.id, params.id);
 	const n = now(inst);
 	const [lessons, purchases] = await db.batch([
-		db.prepare(`SELECT id, date, time, status FROM lessons WHERE student_id = ? AND status != 'cancelled' ORDER BY date DESC, time DESC`).bind(s.id),
+		db.prepare(`SELECT id, date, time, status, note FROM lessons WHERE student_id = ? AND status != 'cancelled' ORDER BY date DESC, time DESC`).bind(s.id),
 		db.prepare('SELECT * FROM purchases WHERE student_id = ? ORDER BY created_at DESC').bind(s.id)
 	]);
-	const L = lessons.results as Pick<Lesson, 'id' | 'date' | 'time' | 'status'>[];
+	const L = lessons.results as Pick<Lesson, 'id' | 'date' | 'time' | 'status' | 'note'>[];
 	const levels = parseJSON<Record<string, number>>(s.skills, {});
 	const past = (l: { date: string; time: string }) => l.date < n.date || (l.date === n.date && l.time <= n.time);
 	const ws = weekStart(n.date);
@@ -53,6 +53,13 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 export const actions: Actions = {
 	...lessonActions,
+	anotar: async ({ request, locals }) => {
+		const inst = requireInstructor(locals);
+		const f = await request.formData();
+		const note = String(f.get('nota') ?? '').trim().slice(0, 500);
+		await getDB().prepare('UPDATE lessons SET note = ? WHERE id = ? AND instructor_id = ?').bind(note, String(f.get('aula')), inst.id).run();
+		return { ok: 'Anotação salva. O aluno vê na página dele.' };
+	},
 	habilidades: async ({ request, locals, params }) => {
 		const inst = requireInstructor(locals);
 		const s = await getStudent(inst.id, params.id);

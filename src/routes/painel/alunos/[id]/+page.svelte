@@ -67,15 +67,22 @@
 	</form>
 </details>
 {#each data.lessons as l (l.id)}
-	<div class="card row">
-		<span><b>{fmtDay(l.date)}</b> às {l.time} {#if l.status === 'missed'}<span class="tag off">faltou</span>{:else if l.past}<span class="tag ok">feita</span>{/if}</span>
+	<div class="card">
+		<div class="row"><span><b>{fmtDay(l.date)}</b> às {l.time} {#if l.status === 'missed'}<span class="tag off">faltou</span>{:else if l.past}<span class="tag ok">feita</span>{/if}</span>
 		<div class="row start">
 			{#if l.past}
 				<form method="POST" action="?/faltou" use:enhance><input type="hidden" name="aula" value={l.id} /><button class="sm">{l.status === 'missed' ? 'Desfazer falta' : 'Faltou'}</button></form>
 			{:else if l.status === 'scheduled'}
 				<form method="POST" action="?/desmarcar" use:enhance><input type="hidden" name="aula" value={l.id} /><button class="sm">Desmarcar</button></form>
 			{/if}
-		</div>
+		</div></div>
+		{#if l.past && l.status !== 'missed'}
+			<form class="note" method="POST" action="?/anotar" use:enhance={() => async ({ update }) => update({ reset: false })}>
+				<input type="hidden" name="aula" value={l.id} />
+				<label class="mut" for="n-{l.id}">O que treinaram (o aluno vê)</label>
+				<div class="row" style="flex-wrap:nowrap"><input id="n-{l.id}" name="nota" type="text" maxlength="500" value={l.note} placeholder="Ex.: baliza 3 vezes, melhorar o retrovisor" /><button class="sm">Salvar</button></div>
+			</form>
+		{/if}
 	</div>
 {:else}
 	<p class="mut">Nenhuma aula ainda.</p>
@@ -116,3 +123,8 @@
 	<label for="notas">Anotações (só você vê)</label><textarea id="notas" name="notas">{s.notes}</textarea>
 	<button class="btn alt block">Salvar dados</button>
 </form>
+
+<style>
+	.note { margin-top: 8px; }
+	.note label { margin: 0 0 4px; font-weight: 500; }
+</style>
