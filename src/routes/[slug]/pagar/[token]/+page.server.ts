@@ -14,11 +14,20 @@ export const load: PageServerLoad = async ({ params }) => {
 		.bind(params.token, inst.id)
 		.first<Purchase>();
 	if (!p) error(404, 'Pagamento não encontrado');
-	const student = await db.prepare('SELECT name, token FROM students WHERE id = ?').bind(p.student_id).first<{ name: string; token: string }>();
-	const first = await db
-		.prepare(`SELECT date, time FROM lessons WHERE student_id = ? AND status = 'scheduled' ORDER BY date, time LIMIT 1`)
-		.bind(p.student_id)
-		.first<{ date: string; time: string }>();
+	// Pedido feito com o telefone de um aluno que já existia: quem fez pode não ser o aluno,
+	// então não mostramos o link pessoal, o nome cadastrado nem as outras aulas dele.
+	const own = !!p.show_link;
+	const student = own
+		? await db.prepare('SELECT name, token FROM students WHERE id = ?').bind(p.student_id).first<{ name: string; token: string }>()
+		: null;
+	const first = p.lesson_date
+		? { date: p.lesson_date, time: p.lesson_time }
+		: own
+			? await db
+					.prepare(`SELECT date, time FROM lessons WHERE student_id = ? AND status = 'scheduled' ORDER BY date, time LIMIT 1`)
+					.bind(p.student_id)
+					.first<{ date: string; time: string }>()
+			: null;
 	let code: string | null = null;
 	let qr: string | null = null;
 	if (inst.pix_key && p.status === 'pending') {
@@ -33,7 +42,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	}
 	return {
 		purchase: { name: p.package_name, price_cents: p.price_cents, status: p.status, lessons: p.lessons },
-		studentName: student?.name ?? '',
+		studentName: p.buyer_name || student?.name || '',
 		studentLink: student ? `/a/${student.token}` : null,
 		first,
 		code,

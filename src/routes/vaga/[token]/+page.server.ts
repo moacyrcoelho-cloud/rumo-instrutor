@@ -39,6 +39,6 @@ export const actions: Actions = {
 		if (offer.date < n.date || (offer.date === n.date && offer.time <= n.time)) return fail(400, { result: 'expired' });
 		const r = await claimOffer(db, inst, offer, w);
 		if (r.result !== 'ok') return fail(409, { result: r.result });
-		return { result: 'ok', studentLink: `/a/${r.student.token}`, payLink: r.payToken ? `/${inst.slug}/pagar/${r.payToken}` : null };
+		return { result: 'ok', studentLink: r.student.isNew ? `/a/${r.student.token}` : null, payLink: r.payToken ? `/${inst.slug}/pagar/${r.payToken}` : null };
 	}
 };

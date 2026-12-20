@@ -53,7 +53,9 @@
 		<p class="mut">Nenhuma aula marcada.</p>
 	{/each}
 
-	{#if data.balance.left > 0 && data.day}
+	{#if data.balance.left > 0 && data.balance.paidLeft <= 0}
+		<p class="card">Você marca as próximas aulas aqui assim que {data.instructor.name.split(' ')[0]} confirmar o seu Pix.</p>
+	{:else if data.balance.paidLeft > 0 && data.day}
 		<h2>Marcar aula</h2>
 		<nav class="chips" aria-label="Dias">
 			{#each data.days as d (d)}

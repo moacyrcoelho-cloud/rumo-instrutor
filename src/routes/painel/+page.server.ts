@@ -1,5 +1,5 @@
 import { getDB } from '#lib/server/db.ts';
-import { activeWaitlist, now, openOffers, requireInstructor } from '#lib/server/repo.ts';
+import { activeWaitlist, now, openOffers, requireInstructor, scheduleOf } from '#lib/server/repo.ts';
 import { addDays } from '#lib/dates.ts';
 import { lessonActions } from './actions';
 import type { Actions, PageServerLoad } from './$types';
@@ -64,6 +64,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		slug: inst.slug,
 		setup: {
 			pix: !!inst.pix_key,
+			hours: Object.keys(scheduleOf(inst)).length > 0,
 			students: ((await db.prepare('SELECT COUNT(*) AS n FROM students WHERE instructor_id = ?').bind(inst.id).first<{ n: number }>())?.n ?? 0) > 0
 		}
 	};

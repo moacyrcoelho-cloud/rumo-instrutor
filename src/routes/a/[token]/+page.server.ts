@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	).results;
 	const balance = await studentBalance(db, s.id);
 	const skills = parseJSON<Record<string, number>>(s.skills, {});
-	const days = balance.left > 0 ? bookableDays(a.schedule, a.taken, a.blocks, a.now) : [];
+	const days = balance.paidLeft > 0 ? bookableDays(a.schedule, a.taken, a.blocks, a.now) : [];
 	const d = url.searchParams.get('d');
 	const day = days.find((x) => x.date === d) ?? days[0] ?? null;
 	const isPast = (l: { date: string; time: string }) => l.date < a.now.date || (l.date === a.now.date && l.time <= a.now.time);
@@ -61,6 +61,8 @@ export const actions: Actions = {
 		if (!isDate(date) || !isTime(time)) return fail(400, { error: 'Escolha um horário.' });
 		const balance = await studentBalance(db, s.id);
 		if (balance.left <= 0) return fail(400, { error: 'Você não tem aulas no saldo. Compre um pacote novo.' });
+		if (balance.paidLeft <= 0)
+			return fail(400, { error: `Você marca as próximas aulas assim que ${inst.name.split(' ')[0]} confirmar o seu Pix.` });
 		const a = await availability(db, inst);
 		if (!freeSlots(a.schedule, date, a.taken, a.blocks, a.now).includes(time))
 			return fail(409, { error: 'Esse horário acabou de ser ocupado. Escolha outro.' });

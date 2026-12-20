@@ -59,6 +59,13 @@
 	{/if}
 {/if}
 
+{#if !data.studentLink && data.purchase.status !== 'cancelled'}
+	<div class="card" style="margin-top:18px">
+		<b>Já é aluno de {first}?</b>
+		<p class="mut">Suas próximas aulas e sua evolução ficam no link pessoal que {first} te mandou. Se perdeu, é só pedir a {first} pelo WhatsApp.</p>
+	</div>
+{/if}
+
 {#if data.studentLink}
 	<div class="card" style="margin-top:18px">
 		<b>Guarde este link</b>

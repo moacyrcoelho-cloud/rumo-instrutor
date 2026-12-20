@@ -2,11 +2,35 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { WEEKDAYS_LONG } from '#lib/dates.ts';
+	import type { SubmitFunction } from '$app/forms';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const i = $derived(data.inst);
-	const keep = () => async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => update({ reset: false });
+	// Seção que está salvando agora, para o botão mostrar "Salvando…", e erro de rede por seção.
+	let saving = $state<string | null>(null);
+	let netError = $state<string | null>(null);
+	let saved = $state<string | null>(null);
+	let savedTimer: ReturnType<typeof setTimeout> | undefined;
+	const keep: SubmitFunction = ({ action }) => {
+		const section = action.search.slice(2);
+		saving = section;
+		netError = null;
+		return async ({ result, update }) => {
+			saving = null;
+			if (result.type === 'error') {
+				netError = section;
+				return;
+			}
+			await update({ reset: false });
+			if (result.type === 'success') {
+				saved = section;
+				clearTimeout(savedTimer);
+				savedTimer = setTimeout(() => (saved = null), 2500);
+			}
+		};
+	};
+	const label = (section: string, text: string) => (saving === section ? 'Salvando…' : saved === section ? 'Salvo ✓' : text);
 	let copied = $state(false);
 	let fotoForm = $state<HTMLFormElement>();
 	let fotoData = $state('');
@@ -54,10 +78,10 @@
 
 {#if data.novo}
 	<h1>Vamos montar sua página</h1>
-	<p>Preencha seus dados. Depois você cadastra a chave Pix e confere preços e horários.</p>
+	<p>Preencha seus dados. Depois você cadastra a chave Pix, confere os preços e marca seus horários.</p>
 {:else}
 	<h1>Meu link</h1>
-	{#if page.url.searchParams.has('bemvindo')}<p class="okmsg">Sua página está no ar! Agora cadastre sua chave Pix logo abaixo.</p>{/if}
+	{#if page.url.searchParams.has('bemvindo')}<p class="okmsg">Sua página está no ar! Agora cadastre sua chave Pix e marque seus horários logo abaixo.</p>{/if}
 	<div class="card">
 		<div class="pix" style="font-size:15px">{link}</div>
 		<div class="row start" style="margin-top:8px">
@@ -114,7 +138,8 @@
 	<label class="chk"><input type="checkbox" name="aprendiz" checked={i.plan === 'aprendiz'} /> Ainda estou me credenciando como instrutor (grátis sem limite de alunos até o credenciamento sair)</label>
 	{#if msg('perfil')?.error}<p class="err">{msg('perfil')?.error}</p>{/if}
 	{#if msg('perfil')?.ok}<p class="okmsg">{msg('perfil')?.ok}</p>{/if}
-	<button class="btn block">{data.novo ? 'Criar minha página' : 'Salvar perfil'}</button>
+	{#if netError === 'perfil'}<p class="err" role="alert">Não deu para salvar. Confira sua internet e tente de novo.</p>{/if}
+	<button class="btn block" disabled={saving === 'perfil'}>{label('perfil', data.novo ? 'Criar minha página' : 'Salvar perfil')}</button>
 </form>
 
 {#if !data.novo}
@@ -126,7 +151,8 @@
 		<label for="cidade_pix">Cidade do titular</label><input id="cidade_pix" name="cidade_pix" type="text" value={i.pix_city} placeholder={i.city} />
 		{#if msg('pix')?.error}<p class="err">{msg('pix')?.error}</p>{/if}
 		{#if msg('pix')?.ok}<p class="okmsg">{msg('pix')?.ok}</p>{/if}
-		<button class="btn block">Salvar chave Pix</button>
+		{#if netError === 'pix'}<p class="err" role="alert">Não deu para salvar. Confira sua internet e tente de novo.</p>{/if}
+		<button class="btn block" disabled={saving === 'pix'}>{label('pix', 'Salvar chave Pix')}</button>
 	</form>
 
 	<h2 id="pacotes">Pacotes e preços</h2>
@@ -175,8 +201,9 @@
 			</fieldset>
 		{/each}
 		{#if msg('horarios')?.error}<p class="err">{msg('horarios')?.error}</p>{/if}
-		{#if msg('horarios')?.ok}<p class="okmsg">{msg('horarios')?.ok}</p>{/if}
-		<button class="btn block">Salvar horários</button>
+		{#if msg('horarios')?.ok}<p class="okmsg" role="status">{msg('horarios')?.ok}</p>{/if}
+		{#if netError === 'horarios'}<p class="err" role="alert">Não deu para salvar. Confira sua internet e tente de novo.</p>{/if}
+		<button class="btn block" disabled={saving === 'horarios'}>{label('horarios', 'Salvar horários')}</button>
 	</form>
 {/if}
 
