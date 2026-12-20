@@ -23,8 +23,12 @@
 	</div>
 </header>
 
-{#if data.me.plan === 'trial' && data.me.trialLeft !== null}
-	<div class="trial wrap mut">Teste grátis: faltam {data.me.trialLeft} dias.</div>
+{#if data.me.plan === 'trial' && data.me.active !== null}
+	{#if data.me.active <= data.me.free}
+		<div class="trial wrap mut">Plano grátis: {data.me.active} de {data.me.free} alunos ativos.</div>
+	{:else}
+		<div class="trial wrap over">Você tem {data.me.active} alunos ativos. O plano grátis vai até {data.me.free}; acima disso o plano é R$ 29 por mês. Por enquanto segue tudo liberado.</div>
+	{/if}
 {:else if data.me.plan === 'aprendiz'}
 	<div class="trial wrap mut">Plano grátis de instrutor em formação.</div>
 {/if}
@@ -44,6 +48,7 @@
 
 <style>
 	.trial { padding-block: 6px; font-size: 13px; }
+	.over { background: var(--y); color: #16181b; border-radius: 0 0 10px 10px; font-weight: 600; }
 	.tabs { position: fixed; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
 	.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 10px; min-height: 56px; font-size: 12px; color: var(--mut); text-decoration: none; }
 	.tabs a[aria-current='page'] { color: var(--ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--y); }

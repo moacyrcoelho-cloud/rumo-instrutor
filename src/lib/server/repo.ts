@@ -244,3 +244,16 @@ export async function activeWaitlist(db: D1Database, instructorId: string) {
 		.all<{ id: string; name: string; phone: string; prefs: string; created_at: string }>();
 	return r.results;
 }
+
+/** Plano grátis vale para até este número de alunos ativos. */
+export const FREE_STUDENTS = 3;
+
+/** Aluno ativo: tem aula marcada, feita ou com falta nos últimos 30 dias ou daqui para frente. */
+export async function activeStudentCount(db: D1Database, inst: Instructor) {
+	const since = addDays(now(inst).date, -30);
+	const row = await db
+		.prepare(`SELECT COUNT(DISTINCT student_id) AS n FROM lessons WHERE instructor_id = ? AND status != 'cancelled' AND date >= ?`)
+		.bind(inst.id, since)
+		.first<{ n: number }>();
+	return row?.n ?? 0;
+}

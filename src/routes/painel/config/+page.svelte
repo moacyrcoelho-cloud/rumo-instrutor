@@ -111,7 +111,7 @@
 	</div>
 	<label for="credencial">Nº do credenciamento no Detran (opcional)</label><input id="credencial" name="credencial" type="text" maxlength="40" value={i.credential} />
 	<label for="bio">Sobre você</label><textarea id="bio" name="bio" placeholder="Experiência, regiões que atende, ponto de encontro…">{i.bio}</textarea>
-	<label class="chk"><input type="checkbox" name="aprendiz" checked={i.plan === 'aprendiz'} /> Ainda estou me credenciando como instrutor (plano grátis)</label>
+	<label class="chk"><input type="checkbox" name="aprendiz" checked={i.plan === 'aprendiz'} /> Ainda estou me credenciando como instrutor (grátis sem limite de alunos até o credenciamento sair)</label>
 	{#if msg('perfil')?.error}<p class="err">{msg('perfil')?.error}</p>{/if}
 	{#if msg('perfil')?.ok}<p class="okmsg">{msg('perfil')?.ok}</p>{/if}
 	<button class="btn block">{data.novo ? 'Criar minha página' : 'Salvar perfil'}</button>

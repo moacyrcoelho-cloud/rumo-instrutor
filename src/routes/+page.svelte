@@ -15,7 +15,7 @@
 		<h1>Seus alunos marcam a aula e pagam no Pix. Você só dirige.</h1>
 		<p class="lead">Um link com seus preços e horários livres para mandar no WhatsApp. O aluno escolhe o horário, paga por Pix direto para você e recebe o lembrete. Sem comissão por aula.</p>
 		<a class="btn" href="/entrar">Criar minha página grátis</a>
-		<p class="mut" style="margin-top:10px">30 dias grátis. Depois, R$ 29 por mês. Grátis enquanto você está se credenciando como instrutor.</p>
+		<p class="mut" style="margin-top:10px">Grátis para sempre com até 3 alunos ativos. A partir do 4º aluno, R$ 29 por mês. Sem cartão de crédito.</p>
 		</div>
 		<div class="phones" aria-label="Exemplo das telas do app">
 			<div class="phone back" aria-hidden="true">
@@ -69,7 +69,7 @@
 
 	<div class="cta card">
 		<b>Comece hoje, sem cartão de crédito.</b>
-		<p class="mut">Monte sua página em 5 minutos e mande o link para os seus alunos.</p>
+		<p class="mut">Monte sua página em 5 minutos. Até 3 alunos ativos é grátis para sempre; aluno ativo é quem teve ou tem aula nos últimos 30 dias.</p>
 		<a class="btn" href="/entrar">Criar minha página grátis</a>
 	</div>
 </section>

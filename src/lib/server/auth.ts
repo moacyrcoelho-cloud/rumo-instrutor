@@ -46,10 +46,9 @@ export async function verifyLoginCode(db: D1Database, email: string, code: strin
 	await db.prepare('DELETE FROM login_codes WHERE email = ?').bind(email).run();
 	let inst = await db.prepare('SELECT * FROM instructors WHERE email = ?').bind(email).first<Instructor>();
 	if (!inst) {
-		const trialEnds = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
 		await db
-			.prepare('INSERT INTO instructors (id, email, trial_ends) VALUES (?, ?, ?)')
-			.bind(id(), email, trialEnds)
+			.prepare('INSERT INTO instructors (id, email) VALUES (?, ?)')
+			.bind(id(), email)
 			.run();
 		inst = await db.prepare('SELECT * FROM instructors WHERE email = ?').bind(email).first<Instructor>();
 	}
