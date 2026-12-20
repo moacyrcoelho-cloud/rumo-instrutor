@@ -5,6 +5,7 @@ import { addDays, isDate, isTime, weekStart } from '#lib/dates.ts';
 import { MAX_LEVEL, readiness, SKILLS, weakSkills } from '#lib/skills.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
 import { lessonActions } from '../../actions';
+import { endTime, overlaps } from '#lib/slots.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 async function getStudent(instructorId: string, sid: string) {
@@ -100,6 +101,14 @@ export const actions: Actions = {
 		const time = String(f.get('hora'));
 		if (!isDate(date) || !isTime(time)) return fail(400, { error: 'Escolha data e hora.' });
 		if (date < addDays(now(inst).date, -60)) return fail(400, { error: 'Data muito antiga.' });
+		const dur = inst.lesson_minutes || 50;
+		const clash = (
+			await getDB()
+				.prepare(`SELECT time FROM lessons WHERE instructor_id = ? AND date = ? AND status IN ('scheduled','done') ORDER BY time`)
+				.bind(inst.id, date)
+				.all<{ time: string }>()
+		).results.find((l) => overlaps(l.time, time, dur));
+		if (clash) return fail(409, { error: `Você já tem aula às ${clash.time} nesse dia, e ela vai até as ${endTime(clash.time, dur)}.` });
 		try {
 			await bookLesson(getDB(), inst, s.id, date, time);
 		} catch (e) {

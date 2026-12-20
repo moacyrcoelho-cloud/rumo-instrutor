@@ -33,11 +33,11 @@ export const load: PageServerLoad = async ({ params }) => {
 	).results;
 	const balance = await studentBalance(db, s.id);
 	const skills = parseJSON<Record<string, number>>(s.skills, {});
-	const days = balance.paidLeft > 0 ? bookableDays(a.schedule, a.taken, a.blocks, a.now) : [];
+	const days = balance.paidLeft > 0 ? bookableDays(a.schedule, a.taken, a.blocks, a.now, a.dur) : [];
 	const isPast = (l: { date: string; time: string }) => l.date < a.now.date || (l.date === a.now.date && l.time <= a.now.time);
 	return {
 		student: { name: s.name, has_ladv: !!s.has_ladv },
-		instructor: { name: inst.name, slug: inst.slug, phone: inst.phone },
+		instructor: { name: inst.name, slug: inst.slug, phone: inst.phone, lessonMin: inst.lesson_minutes || 50 },
 		upcoming: lessons.filter((l) => !isPast(l)).map((l) => ({ ...l, cancellable: canCancel(l, a.now) })),
 		past: lessons.filter(isPast),
 		balance,

@@ -150,5 +150,9 @@ export const MIGRATIONS: string[][] = [
 		// Aluno tocou em "Já paguei": a reserva não vence mais sozinha.
 		`ALTER TABLE purchases ADD COLUMN claimed_at TEXT`,
 		`ALTER TABLE purchases ADD COLUMN expired INTEGER NOT NULL DEFAULT 0`
+	],
+	[
+		// Intervalo entre aulas, usado para montar a grade de horários (a duração já existia em lesson_minutes).
+		`ALTER TABLE instructors ADD COLUMN gap_minutes INTEGER NOT NULL DEFAULT 10`
 	]
 ];

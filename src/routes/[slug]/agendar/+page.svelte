@@ -18,6 +18,7 @@
 <a class="sm" href="/{slug}">‹ Pacotes</a>
 <h1 style="margin-top:14px">{many ? 'Escolha os dias das aulas' : 'Quando é a aula?'}</h1>
 <div class="card row"><span>{data.pkg.name}</span><b>{brl(data.pkg.price_cents)}</b></div>
+<p class="mut">Cada aula tem {data.pub.lessonMin} minutos.</p>
 
 {#if !data.days.length}
 	<p class="err">Não há horários livres nas próximas semanas.</p>
@@ -35,7 +36,7 @@
 	>
 		<input type="hidden" name="pacote" value={data.pkg.id} />
 		{#if many}<p class="mut" style="margin-top:0">Seu pacote tem {data.pkg.lessons} aulas. Marque quantas quiser agora; as que faltarem você marca depois, pelo link que vai receber, quando o Pix for confirmado.</p>{/if}
-		<SlotPicker days={data.days} max={data.pkg.lessons} bind:selected={chosen} />
+		<SlotPicker days={data.days} max={data.pkg.lessons} dur={data.pub.lessonMin} bind:selected={chosen} />
 
 		<h2>Seus dados</h2>
 		<p class="mut">Sem senha e sem instalar nada.</p>

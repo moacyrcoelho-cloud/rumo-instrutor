@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { WEEKDAYS_LONG } from '#lib/dates.ts';
+	import { buildTimes, endTime } from '#lib/slots.ts';
 	import type { SubmitFunction } from '$app/forms';
 	import type { PageProps } from './$types';
 
@@ -51,12 +52,40 @@
 		input.value = '';
 	}
 	const DAYS = [1, 2, 3, 4, 5, 6, 0];
-	const BASE_HOURS = Array.from({ length: 16 }, (_, h) => `${String(h + 6).padStart(2, '0')}:00`);
+	// svelte-ignore state_referenced_locally
+	let dur = $state(data.inst.lesson_minutes || 50);
+	// svelte-ignore state_referenced_locally
+	let gap = $state(data.inst.gap_minutes ?? 10);
+	const DUR_OPTIONS = $derived([...new Set([30, 40, 45, 50, 60, 80, 90, 100, 120, dur])].sort((a, b) => a - b));
+	const GAP_OPTIONS = $derived([...new Set([0, 5, 10, 15, 20, 30, gap])].sort((a, b) => a - b));
+	const PERIODS = ['Manhã', 'Tarde', 'Noite'];
+	let periods = $state([
+		{ from: '07:00', to: '12:00' },
+		{ from: '13:00', to: '18:00' },
+		{ from: '', to: '' }
+	]);
+	let gridDays = $state<number[]>([1, 2, 3, 4, 5]);
+	let gridDone = $state(false);
+	// svelte-ignore state_referenced_locally
+	let gridOpen = $state(!Object.keys(data.schedule).length);
+	// Horários que a grade (períodos + duração + intervalo) gera
+	const grid = $derived([...new Set(periods.flatMap((p) => buildTimes(p.from, p.to, dur, gap)))].sort());
 	// svelte-ignore state_referenced_locally
 	let sched = $state<Record<number, string[]>>(Object.fromEntries(DAYS.map((d) => [d, [...(data.schedule[String(d)] ?? [])]])));
-	const hoursFor = (d: number) => [...new Set([...BASE_HOURS, ...sched[d]])].sort();
+	const hoursFor = (d: number) => [...new Set([...grid, ...sched[d]])].sort();
 	function toggle(d: number, t: string, on: boolean) {
 		sched[d] = on ? [...new Set([...sched[d], t])].sort() : sched[d].filter((x) => x !== t);
+	}
+	function useGrid() {
+		for (const d of gridDays) sched[d] = [...grid];
+		gridDone = true;
+	}
+	let extra = $state<Record<number, string>>({});
+	function addTime(d: number) {
+		const t = extra[d] ?? '';
+		if (!/^\d{2}:\d{2}$/.test(t)) return;
+		sched[d] = [...new Set([...sched[d], t])].sort();
+		extra[d] = '';
 	}
 	function copyMonday() {
 		for (const d of [2, 3, 4, 5]) sched[d] = [...sched[1]];
@@ -185,15 +214,56 @@
 	</details>
 
 	<h2 id="horarios">Horários de aula</h2>
-	<p class="mut">Toque nos horários em que cada aula começa. Dia sem nada marcado fica fechado.</p>
 	<form method="POST" action="?/horarios" use:enhance={keep}>
+		<div class="two">
+			<div>
+				<label for="duracao">Duração da aula</label>
+				<select id="duracao" name="duracao" bind:value={dur}>
+					{#each DUR_OPTIONS as m (m)}<option value={m}>{m} min</option>{/each}
+				</select>
+			</div>
+			<div>
+				<label for="intervalo">Intervalo entre aulas</label>
+				<select id="intervalo" name="intervalo" bind:value={gap}>
+					{#each GAP_OPTIONS as m (m)}<option value={m}>{m ? `${m} min` : 'sem intervalo'}</option>{/each}
+				</select>
+			</div>
+		</div>
+
+		<details class="card grid" bind:open={gridOpen}>
+			<summary><b>Montar a grade automaticamente</b></summary>
+			<p class="mut">Diga quando cada período começa e termina. O app calcula os horários com a duração e o intervalo acima.</p>
+			{#each periods as p, n (n)}
+				<div class="per">
+					<b>{PERIODS[n]}</b>
+					<span>das</span><input type="time" aria-label="{PERIODS[n]}: começa" bind:value={p.from} />
+					<span>às</span><input type="time" aria-label="{PERIODS[n]}: termina" bind:value={p.to} />
+				</div>
+			{/each}
+			<p class="mut">
+				{#if grid.length}Fica assim: {grid.map((t) => `${t}–${endTime(t, dur)}`).join(' · ')}{:else}Nenhum horário cabe nesses períodos.{/if}
+			</p>
+			<div class="wd">
+				{#each DAYS as d (d)}
+					<label><input type="checkbox" value={d} bind:group={gridDays} /><span>{WEEKDAYS_LONG[d].slice(0, 3)}</span></label>
+				{/each}
+			</div>
+			<button type="button" class="btn alt block" disabled={!grid.length || !gridDays.length} onclick={useGrid}>Usar estes horários nos dias marcados</button>
+			{#if gridDone}<p class="okmsg" role="status">Pronto. Confira abaixo, ajuste o que quiser e toque em Salvar horários.</p>{/if}
+		</details>
+
+		<p class="mut">Toque nos horários em que cada aula começa. Dia sem nada marcado fica fechado.</p>
 		{#each DAYS as d (d)}
 			<fieldset class="day">
 				<legend>{WEEKDAYS_LONG[d]} <span class="mut">{sched[d].length ? `${sched[d].length} horário(s)` : 'fechado'}</span></legend>
 				<div class="hrs">
 					{#each hoursFor(d) as t (t)}
-						<label><input type="checkbox" name="d{d}" value={t} checked={sched[d].includes(t)} onchange={(e) => toggle(d, t, e.currentTarget.checked)} /><span>{t}</span></label>
+						<label><input type="checkbox" name="d{d}" value={t} checked={sched[d].includes(t)} onchange={(e) => toggle(d, t, e.currentTarget.checked)} /><span>{t}<small>até {endTime(t, dur)}</small></span></label>
 					{/each}
+				</div>
+				<div class="add">
+					<input type="time" aria-label="Outro horário de {WEEKDAYS_LONG[d]}" bind:value={extra[d]} />
+					<button type="button" class="sm" onclick={() => addTime(d)}>Adicionar horário</button>
 				</div>
 				{#if d === 1}
 					<button type="button" class="sm" onclick={copyMonday}>Repetir os horários de segunda de terça a sexta</button>
@@ -221,8 +291,21 @@
 	@media (min-width: 600px) { .hrs { grid-template-columns: repeat(8, 1fr); } }
 	.hrs label { margin: 0; position: relative; }
 	.hrs input { position: absolute; opacity: 0; pointer-events: none; }
-	.hrs span { display: flex; align-items: center; justify-content: center; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; background: var(--bg); }
+	.hrs span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 46px; line-height: 1.15; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; background: var(--bg); }
 	.hrs input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	.hrs small { font-size: 11px; font-weight: 500; opacity: 0.75; }
+	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+	.grid { margin: 12px 0; }
+	.grid summary { cursor: pointer; }
+	.per { display: grid; grid-template-columns: 60px auto 1fr auto 1fr; align-items: center; gap: 6px; margin: 8px 0; }
+	.per input, .add input { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; min-width: 0; }
+	.wd { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+	.wd label { margin: 0; position: relative; }
+	.wd input { position: absolute; opacity: 0; pointer-events: none; }
+	.wd span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; font-weight: 600; cursor: pointer; }
+	.wd input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	.wd input:focus-visible + span { outline: 2px solid var(--y); outline-offset: 2px; }
+	.add { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 	.hrs input:focus-visible + span { outline: 2px solid var(--y); outline-offset: 2px; }
 	@media (max-width: 480px) { .g { grid-template-columns: 1fr 1fr; } .g > :first-child { grid-column: 1 / -1; } }
 </style>

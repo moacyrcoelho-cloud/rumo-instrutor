@@ -19,6 +19,7 @@ export const load: LayoutServerLoad = async ({ params }) => {
 			car: inst.car,
 			phone: inst.phone,
 			hasPix: !!inst.pix_key,
+			lessonMin: inst.lesson_minutes || 50,
 			photo: inst.photo ? `/foto/${inst.slug}?v=${inst.photo_v}` : '',
 			credential: inst.credential,
 			years: inst.since_year ? Math.max(0, new Date().getFullYear() - inst.since_year) : null,

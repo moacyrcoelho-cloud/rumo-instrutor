@@ -42,7 +42,7 @@
 		<div class="card row">
 			<span><b>{fmtDay(l.date)}</b> às {l.time}</span>
 			<div class="row start">
-			<a class="sm" href={calendarLink(`Aula de direção com ${data.instructor.name.split(' ')[0]}`, l.date, l.time)} target="_blank" rel="noopener">Pôr na agenda</a>
+			<a class="sm" href={calendarLink(`Aula de direção com ${data.instructor.name.split(' ')[0]}`, l.date, l.time, '', data.instructor.lessonMin)} target="_blank" rel="noopener">Pôr na agenda</a>
 			{#if l.cancellable}
 				<form method="POST" action="?/desmarcar" use:enhance={done}>
 					<input type="hidden" name="aula" value={l.id} />
@@ -61,7 +61,7 @@
 		<h2>Marcar aulas</h2>
 		<p class="mut" style="margin-top:0">Você tem {data.balance.paidLeft} {data.balance.paidLeft === 1 ? 'aula paga' : 'aulas pagas'} para marcar.</p>
 		<form method="POST" action="?/marcar" use:enhance={done}>
-			<SlotPicker days={data.days} max={data.balance.paidLeft} bind:selected={chosen} />
+			<SlotPicker days={data.days} max={data.balance.paidLeft} dur={data.instructor.lessonMin} bind:selected={chosen} />
 			<button class="btn block" disabled={busy || !chosen.length}>{chosen.length > 1 ? `Marcar ${chosen.length} aulas` : 'Marcar aula'}</button>
 		</form>
 	{:else if data.balance.left <= 0 && data.instructor.slug}

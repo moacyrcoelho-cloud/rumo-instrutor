@@ -37,12 +37,12 @@
 		<b>{data.booked.length} aulas reservadas:</b>
 		<ul class="bk">
 			{#each data.booked as b (b.date + b.time)}
-				<li>{fmtDay(b.date)} às {b.time} · <a href={calendarLink(`Aula de direção com ${first}`, b.date, b.time)} target="_blank" rel="noopener">pôr na agenda</a></li>
+				<li>{fmtDay(b.date)} às {b.time} · <a href={calendarLink(`Aula de direção com ${first}`, b.date, b.time, '', data.pub.lessonMin)} target="_blank" rel="noopener">pôr na agenda</a></li>
 			{/each}
 		</ul>
 	</div>
 {:else if data.first}
-	<p class="okmsg">Horário reservado: {fmtDay(data.first.date)} às {data.first.time}. <a href={calendarLink(`Aula de direção com ${first}`, data.first.date, data.first.time)} target="_blank" rel="noopener">Pôr na minha agenda</a></p>
+	<p class="okmsg">Horário reservado: {fmtDay(data.first.date)} às {data.first.time}. <a href={calendarLink(`Aula de direção com ${first}`, data.first.date, data.first.time, '', data.pub.lessonMin)} target="_blank" rel="noopener">Pôr na minha agenda</a></p>
 {/if}
 
 {#if data.purchase.status === 'paid'}

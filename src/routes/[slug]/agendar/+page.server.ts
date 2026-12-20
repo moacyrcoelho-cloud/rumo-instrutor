@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const a = await availability(db, inst);
 	return {
 		pkg: { id: pkg.id, name: pkg.name, lessons: pkg.lessons, price_cents: pkg.price_cents },
-		days: bookableDays(a.schedule, a.taken, a.blocks, a.now)
+		days: bookableDays(a.schedule, a.taken, a.blocks, a.now, a.dur)
 	};
 };
 

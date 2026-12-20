@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { D1Database } from '@cloudflare/workers-types';
 import { addDays, nowIn } from '#lib/dates.ts';
-import { freeSlots, BOOKING_DAYS, type Schedule, type Taken } from '#lib/slots.ts';
+import { freeSlots, overlaps, BOOKING_DAYS, type Schedule, type Taken } from '#lib/slots.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
 import { id, parseJSON, studentBalance, token, type Instructor, type Lesson, type Package, type Student } from './db';
 
@@ -75,12 +75,12 @@ export function holdDeadline(inst: Instructor, createdAtUtc: string) {
 export async function availability(db: D1Database, inst: Instructor) {
 	const n = now(inst);
 	const { taken, blocks } = await takenAndBlocks(db, inst.id, n.date, addDays(n.date, BOOKING_DAYS));
-	return { now: n, taken, blocks, schedule: scheduleOf(inst) };
+	return { now: n, taken, blocks, schedule: scheduleOf(inst), dur: inst.lesson_minutes || 50 };
 }
 
 export async function isSlotFree(db: D1Database, inst: Instructor, date: string, time: string) {
 	const a = await availability(db, inst);
-	return freeSlots(a.schedule, date, a.taken, a.blocks, a.now).includes(time);
+	return freeSlots(a.schedule, date, a.taken, a.blocks, a.now, a.dur).includes(time);
 }
 
 export class SlotTakenError extends Error {}
@@ -138,8 +138,11 @@ export function chosenLessons(f: FormData, a: Awaited<ReturnType<typeof availabi
 	const list = [...new Set(raw)].sort().map((s) => ({ date: s.slice(0, 10), time: s.slice(11) }));
 	if (!list.length) return { error: 'Escolha pelo menos um horário.' };
 	if (list.length > max) return { error: `Escolha no máximo ${max} ${max === 1 ? 'aula' : 'aulas'}.` };
-	for (const l of list) {
-		if (!freeSlots(a.schedule, l.date, a.taken, a.blocks, a.now).includes(l.time))
+	for (const [i, l] of list.entries()) {
+		const prev = list[i - 1];
+		if (prev && prev.date === l.date && overlaps(prev.time, l.time, a.dur))
+			return { error: `As aulas das ${prev.time} e das ${l.time} se sobrepõem. Escolha só uma delas.` };
+		if (!freeSlots(a.schedule, l.date, a.taken, a.blocks, a.now, a.dur).includes(l.time))
 			return { error: `O horário de ${l.date.split('-').reverse().slice(0, 2).join('/')} às ${l.time} acabou de ser ocupado. Escolha outro.` };
 	}
 	return { list };
