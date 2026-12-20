@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SiteFooter from '#lib/SiteFooter.svelte';
 	import { enhance } from '$app/forms';
 	import { fmtDay } from '#lib/dates.ts';
 	import type { PageProps } from './$types';
@@ -33,3 +34,5 @@
 	{/if}
 	{#if data.instructor.slug}<p style="margin-top:16px"><a href="/{data.instructor.slug}">Ver a página de {data.instructor.name}</a></p>{/if}
 </main>
+
+<SiteFooter />

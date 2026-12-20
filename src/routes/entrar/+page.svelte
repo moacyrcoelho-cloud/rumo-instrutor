@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Logo from '#lib/Logo.svelte';
+	import SiteFooter from '#lib/SiteFooter.svelte';
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 
@@ -41,6 +42,9 @@
 			<label for="email">E-mail</label>
 			<input id="email" name="email" type="email" autocomplete="email" value={form?.email ?? ''} required />
 			<button class="btn block" disabled={busy}>Receber código</button>
+			<p class="mut" style="margin-top:10px">Ao continuar, você concorda com os <a href="/termos">Termos de uso</a> e a <a href="/privacidade">Política de privacidade</a>.</p>
 		</form>
 	{/if}
 </main>
+
+<SiteFooter />

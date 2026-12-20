@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SiteFooter from '#lib/SiteFooter.svelte';
 	import { enhance } from '$app/forms';
 	import { calendarLink, fmtDay, WEEKDAYS, weekday } from '#lib/dates.ts';
 	import type { PageProps } from './$types';
@@ -90,3 +91,5 @@
 		{/each}
 	{/if}
 </main>
+
+<SiteFooter />
