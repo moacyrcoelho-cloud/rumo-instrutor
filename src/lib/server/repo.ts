@@ -3,7 +3,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { addDays, nowIn } from '#lib/dates.ts';
 import { DEFAULT_SCHEDULE, freeSlots, BOOKING_DAYS, type Schedule, type Taken } from '#lib/slots.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
-import { id, parseJSON, token, type Instructor, type Lesson, type Package, type Student } from './db';
+import { id, parseJSON, studentBalance, token, type Instructor, type Lesson, type Package, type Student } from './db';
 
 export const RESERVED_SLUGS = new Set([
 	'a', 'admin', 'api', 'app', 'entrar', 'sair', 'painel', 'vaga', 'ajuda', 'sobre', 'termos', 'privacidade', 'precos', 'blog', 'static', 'rumo', 'foto', 'icon'
@@ -201,7 +201,25 @@ export async function claimOffer(db: D1Database, inst: Instructor, offer: Offer,
 		throw e;
 	}
 	await db.prepare('UPDATE waitlist SET active = 0, student_id = ? WHERE id = ?').bind(student.id, w.id).run();
-	return { result: 'ok' as const, student };
+	// Sem aula paga no saldo: já gera a cobrança do menor pacote, para a vaga não sair de graça.
+	let payToken: string | null = null;
+	if ((await studentBalance(db, student.id)).left < 0) {
+		const pkg = await db
+			.prepare('SELECT * FROM packages WHERE instructor_id = ? AND active = 1 ORDER BY lessons, price_cents LIMIT 1')
+			.bind(inst.id)
+			.first<Package>();
+		if (pkg) {
+			payToken = token();
+			await db
+				.prepare(
+					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token)
+					 VALUES (?, ?, ?, ?, ?, ?, ?)`
+				)
+				.bind(id(), inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, payToken)
+				.run();
+		}
+	}
+	return { result: 'ok' as const, student, payToken };
 }
 
 export function initials(name: string) {

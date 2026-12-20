@@ -14,9 +14,10 @@
 			<b>{l.time}</b> · <a href="/painel/alunos/{l.student_id}">{l.name}</a>
 			{#if l.is_new}<span class="tag new">novo</span>{/if}
 			{#if showDay}<div class="mut">{fmtDay(l.date)}</div>{/if}
-			<div class="mut">Aula {l.used} de {l.bought}{l.used > l.bought ? ' · sem pacote, cobrar' : ''}</div>
+			<div class="mut">{l.used > l.bought ? 'Aula sem pacote pago' : `Aula ${l.used} de ${l.bought}`}</div>
 		</div>
 		{#if l.status === 'missed'}<span class="tag off">faltou</span>
+		{:else if l.used > l.bought}<span class="tag pend">a cobrar</span>
 		{:else if l.pending}<span class="tag pend">Pix a confirmar</span>
 		{:else}<span class="tag ok">pago</span>{/if}
 	</div>

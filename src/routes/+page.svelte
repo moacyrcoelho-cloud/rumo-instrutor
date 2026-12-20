@@ -12,8 +12,8 @@
 <section class="hero">
 	<div class="wrap hero-in">
 		<div>
-		<h1>Seus alunos marcam a aula e pagam no Pix. Você só dirige.</h1>
-		<p class="lead">Um link com seus preços e horários livres para mandar no WhatsApp. O aluno escolhe o horário, paga por Pix direto para você e recebe o lembrete. Sem comissão por aula.</p>
+		<h1>Seus alunos marcam a aula e pagam no Pix, sem aquela troca de mensagens.</h1>
+		<p class="lead">Um link com seus preços e horários livres para mandar no WhatsApp. O aluno escolhe o horário e paga por Pix direto para você. O lembrete e a cobrança saem com o texto pronto: você só toca em enviar. Sem comissão por aula.</p>
 		<a class="btn" href="/entrar">Criar minha página grátis</a>
 		<p class="mut" style="margin-top:10px">Grátis para sempre com até 3 alunos ativos. A partir do 4º aluno, R$ 29 por mês. Sem cartão de crédito.</p>
 		</div>
@@ -67,6 +67,23 @@
 		<div class="card f"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z" /></svg><div><b>QR code no carro</b><p class="mut">Imprima seu QR code e cole no vidro. Quem aponta a câmera cai na sua página.</p></div></div>
 	</div>
 
+	<h2>Preço</h2>
+	<div class="grid price">
+		<div class="card"><b>Até 3 alunos ativos</b><div class="big">Grátis</div><p class="mut">Para sempre, com tudo incluso. Bom para começar ou para quem dá poucas aulas.</p></div>
+		<div class="card best"><b>A partir do 4º aluno</b><div class="big">R$ 29<small>/mês</small></div><p class="mut">Alunos ilimitados. Sem comissão: o valor das aulas é todo seu.</p></div>
+		<div class="card"><b>Ainda se credenciando?</b><div class="big">Grátis</div><p class="mut">Sem limite de alunos enquanto você termina o credenciamento no Detran.</p></div>
+	</div>
+	<p class="mut">Aluno ativo é quem teve ou tem aula marcada nos últimos 30 dias.</p>
+
+	<h2>Perguntas frequentes</h2>
+	<div class="faq">
+		<details><summary>O dinheiro das aulas passa pelo Rumo?</summary><p>Não. O código Pix é gerado com a sua chave e o pagamento cai direto na sua conta. O Rumo nunca recebe nem guarda o seu dinheiro.</p></details>
+		<details><summary>Como eu sei que o aluno pagou?</summary><p>O pagamento aparece no seu banco como qualquer Pix. Você confere e toca em "Confirmar recebimento" no app. Até confirmar, a aula fica marcada como "Pix a confirmar".</p></details>
+		<details><summary>O lembrete sai sozinho?</summary><p>Ainda não. O app mostra as aulas do dia com o botão "Lembrar no WhatsApp", e a mensagem já vem escrita. Você só toca em enviar, do seu próprio WhatsApp.</p></details>
+		<details><summary>Meus alunos precisam baixar algum app?</summary><p>Não. O aluno abre o seu link no celular, escolhe o horário e paga. Não precisa criar conta nem senha.</p></details>
+		<details><summary>E se eu quiser cancelar?</summary><p>Não tem fidelidade nem multa. Você para de pagar quando quiser e volta para o plano grátis.</p></details>
+	</div>
+
 	<div class="cta card">
 		<b>Comece hoje, sem cartão de crédito.</b>
 		<p class="mut">Monte sua página em 5 minutos. Até 3 alunos ativos é grátis para sempre; aluno ativo é quem teve ou tem aula nos últimos 30 dias.</p>
@@ -86,6 +103,16 @@
 	@media (min-width: 820px) { .hero-in { grid-template-columns: 1.1fr 1fr; } }
 	.f { display: flex; gap: 12px; align-items: flex-start; }
 	.f svg { width: 36px; height: 36px; flex: none; padding: 7px; border-radius: 10px; background: var(--asf); stroke: var(--y); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+	.price .big { font-size: 28px; font-weight: 800; margin: 4px 0; }
+	.price small { font-size: 14px; font-weight: 600; color: var(--mut); }
+	.price .best { border-top: 4px solid var(--y); }
+	.price p { margin: 0; }
+	.faq details { border-bottom: 1px solid var(--line); }
+	.faq summary { border: 0; background: none; padding: 0; border-radius: 0; margin: 0; width: 100%; }
+	.faq summary::before { display: none; }
+	.faq summary::after { content: '+'; margin-inline-start: auto; font-size: 20px; }
+	.faq details[open] summary::after { content: '−'; }
+	.faq p { margin: 0 0 12px; max-width: 65ch; }
 	.cta { margin: 28px 0 40px; text-align: center; padding: 22px; border-top: 4px solid var(--y); }
 	.cta p { margin: 4px 0 14px; }
 	/* celulares de exemplo */

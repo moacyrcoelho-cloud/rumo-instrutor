@@ -14,7 +14,10 @@
 	<h1>Vaga de aula: {fmtDay(data.offer.date)} às {data.offer.time}</h1>
 	{#if status === 'mine'}
 		<p class="okmsg">A vaga é sua! A aula entrou na agenda de {data.instructor.name.split(' ')[0]}.</p>
-		{#if form?.studentLink}<a class="btn" href={form.studentLink}>Ver minhas aulas</a>{/if}
+		{#if form?.payLink}
+			<p>Falta só pagar a aula pelo Pix, direto para {data.instructor.name.split(' ')[0]}.</p>
+			<a class="btn" href={form.payLink}>Pagar a aula</a>
+		{:else if form?.studentLink}<a class="btn" href={form.studentLink}>Ver minhas aulas</a>{/if}
 	{:else if status === 'taken' || status === 'gone'}
 		<p class="err">Alguém foi mais rápido e já ficou com essa vaga. Você continua na lista e recebe o próximo aviso.</p>
 	{:else if status === 'expired'}

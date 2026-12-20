@@ -25,7 +25,11 @@
 	{#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
 
 	<div class="kpis">
-		<div class="card"><div class="mut">Aulas no saldo</div><div class="big">{data.balance.left}</div></div>
+		{#if data.balance.left < 0}
+			<div class="card"><div class="mut">Aulas a pagar</div><div class="big" style="color:var(--warn)">{-data.balance.left}</div></div>
+		{:else}
+			<div class="card"><div class="mut">Aulas no saldo</div><div class="big">{data.balance.left}</div></div>
+		{/if}
 		<div class="card"><div class="mut">Pronto para a prova</div><div class="big">{data.readiness}%</div><div class="meter"><i style="width:{data.readiness}%"></i></div></div>
 	</div>
 	{#if data.balance.pending}<p class="mut">Há {data.balance.pending} pagamento(s) aguardando confirmação do instrutor.</p>{/if}
