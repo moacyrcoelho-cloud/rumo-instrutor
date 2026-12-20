@@ -31,7 +31,7 @@
 	<div class="card">
 		<div class="row"><div><a href="/painel/alunos/{p.student_id}"><b>{p.name}</b></a><div class="mut">{p.package_name} · pedido em {d(p.created_at)}</div></div><b>{brl(p.price_cents)}</b></div>
 		{#if p.method === 'cash'}
-			<p style="margin:6px 0 0"><span class="tag new">Dinheiro na aula</span></p>
+			<p style="margin:6px 0 0"><span class="tag new">Paga na aula</span></p>
 		{:else if p.claimed_at}
 			<p class="okmsg">O aluno avisou que já pagou. Confira na sua conta.</p>
 		{:else if p.deadline}
