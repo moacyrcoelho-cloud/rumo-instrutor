@@ -43,6 +43,23 @@ export async function takenAndBlocks(db: D1Database, instructorId: string, from:
 export const HOLD_HOURS = 2;
 let lastExpire = 0;
 
+/** Aula marcada para menos que isso depois do pedido não vence sozinha: o instrutor decide. */
+const HOLD_MIN_LEAD_HOURS = HOLD_HOURS + 2;
+
+/**
+ * Quando uma reserva não paga vence (data e hora locais), ou null se ela não vence sozinha:
+ * a primeira aula está tão perto do pedido que cancelar na hora deixaria o aluno na porta.
+ * `first` é a primeira aula ainda marcada, como "AAAA-MM-DD HH:MM".
+ */
+export function holdExpiry(tz: string, createdAtUtc: string, first: string | null) {
+	const at = new Date(createdAtUtc.replace(' ', 'T') + 'Z').getTime();
+	if (first) {
+		const lim = nowIn(tz, new Date(at + HOLD_MIN_LEAD_HOURS * 3600_000));
+		if (first < `${lim.date} ${lim.time}`) return null;
+	}
+	return nowIn(tz, new Date(at + HOLD_HOURS * 3600_000));
+}
+
 /**
  * Reserva com Pix não pago e sem "Já paguei" vence depois de HOLD_HOURS: a compra é cancelada
  * e as aulas marcadas com ela voltam a ficar livres. Só vale para quem tem chave Pix cadastrada
@@ -51,24 +68,28 @@ let lastExpire = 0;
 export async function expireHolds(db: D1Database) {
 	if (Date.now() - lastExpire < 60_000) return;
 	lastExpire = Date.now();
-	await db.batch([
-		db.prepare(
-			`UPDATE purchases SET status = 'cancelled', expired = 1
-			 WHERE status = 'pending' AND method = 'pix' AND claimed_at IS NULL AND created_at < datetime('now', '-${HOLD_HOURS} hours')
-			 AND EXISTS (SELECT 1 FROM lessons l WHERE l.purchase_id = purchases.id)
-			 AND instructor_id IN (SELECT id FROM instructors WHERE pix_key != '')`
-		),
-		db.prepare(
-			`UPDATE lessons SET status = 'cancelled'
-			 WHERE status = 'scheduled' AND purchase_id IN (SELECT id FROM purchases WHERE expired = 1)`
-		)
-	]);
-}
-
-/** Hora local (HH:MM) e data em que uma reserva vence. */
-export function holdDeadline(inst: Instructor, createdAtUtc: string) {
-	const at = new Date(createdAtUtc.replace(' ', 'T') + 'Z');
-	return nowIn(inst.tz, new Date(at.getTime() + HOLD_HOURS * 3600_000));
+	const due = (
+		await db
+			.prepare(
+				`SELECT p.id, p.created_at, i.tz,
+				   (SELECT MIN(l.date || ' ' || l.time) FROM lessons l WHERE l.purchase_id = p.id AND l.status = 'scheduled') AS first
+				 FROM purchases p JOIN instructors i ON i.id = p.instructor_id
+				 WHERE p.status = 'pending' AND p.method = 'pix' AND p.claimed_at IS NULL AND i.pix_key != ''
+				 AND p.created_at < datetime('now', '-${HOLD_HOURS} hours')
+				 AND EXISTS (SELECT 1 FROM lessons l WHERE l.purchase_id = p.id)`
+			)
+			.all<{ id: string; created_at: string; tz: string; first: string | null }>()
+	).results.filter((p) => holdExpiry(p.tz, p.created_at, p.first));
+	if (!due.length) return;
+	await db.batch(
+		due.flatMap((p) => [
+			db.prepare(`UPDATE purchases SET status = 'cancelled', expired = 1 WHERE id = ? AND status = 'pending' AND claimed_at IS NULL`).bind(p.id),
+			db.prepare(
+				`UPDATE lessons SET status = 'cancelled' WHERE status = 'scheduled' AND purchase_id = ?
+				 AND purchase_id IN (SELECT id FROM purchases WHERE expired = 1)`
+			).bind(p.id)
+		])
+	);
 }
 
 /** Horários livres agora, para os próximos dias. */
@@ -99,6 +120,19 @@ export async function isBlocked(db: D1Database, instructorId: string, rawPhone: 
 		.bind(instructorId, phone)
 		.first<{ blocked: number }>();
 	return !!r?.blocked;
+}
+
+/** Esse WhatsApp já tem um pedido esperando pagamento com este instrutor? */
+export async function hasOpenOrder(db: D1Database, instructorId: string, rawPhone: string) {
+	const phone = cleanPhone(rawPhone);
+	if (!phone) return false;
+	return !!(await db
+		.prepare(
+			`SELECT 1 FROM purchases p JOIN students s ON s.id = p.student_id
+			 WHERE s.instructor_id = ? AND s.phone = ? AND p.status = 'pending' LIMIT 1`
+		)
+		.bind(instructorId, phone)
+		.first());
 }
 
 export async function upsertStudent(
@@ -278,13 +312,19 @@ export async function claimOffer(db: D1Database, inst: Instructor, offer: Offer,
 			.first<Package>();
 		if (pkg) {
 			payToken = token();
-			await db
-				.prepare(
-					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token, show_link, buyer_name, lesson_date, lesson_time)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-				)
-				.bind(id(), inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, payToken, student.isNew ? 1 : 0, w.name, offer.date, offer.time)
-				.run();
+			const purchaseId = id();
+			// A aula fica ligada à cobrança: sem pagamento, a vaga vence como qualquer outra reserva.
+			await db.batch([
+				db
+					.prepare(
+						`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token, show_link, buyer_name, lesson_date, lesson_time)
+						 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+					)
+					.bind(purchaseId, inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, payToken, student.isNew ? 1 : 0, w.name, offer.date, offer.time),
+				db
+					.prepare(`UPDATE lessons SET purchase_id = ? WHERE instructor_id = ? AND student_id = ? AND date = ? AND time = ? AND status = 'scheduled'`)
+					.bind(purchaseId, inst.id, student.id, offer.date, offer.time)
+			]);
 		}
 	}
 	return { result: 'ok' as const, student, payToken };

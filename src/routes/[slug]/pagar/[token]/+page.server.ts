@@ -1,7 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import QRCode from 'qrcode';
 import { getDB, type Purchase } from '#lib/server/db.ts';
-import { holdDeadline, instructorBySlug, now } from '#lib/server/repo.ts';
+import { holdExpiry, instructorBySlug, now } from '#lib/server/repo.ts';
 import { pixPayload } from '#lib/pix.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -54,7 +54,7 @@ export const load: PageServerLoad = async ({ params }) => {
 		cash: p.method === 'cash',
 		expired: !!p.expired,
 		// Prazo para pagar: só quando há horário reservado com esta compra e o aluno ainda não avisou que pagou.
-		deadline: p.status === 'pending' && p.method !== 'cash' && !p.claimed_at && booked.length && inst.pix_key ? holdDeadline(inst, p.created_at) : null,
+		deadline: p.status === 'pending' && p.method !== 'cash' && !p.claimed_at && booked.length && inst.pix_key ? holdExpiry(inst.tz, p.created_at, `${booked[0].date} ${booked[0].time}`) : null,
 		studentName: p.buyer_name || student?.name || '',
 		studentLink: student ? `/a/${student.token}` : null,
 		first,

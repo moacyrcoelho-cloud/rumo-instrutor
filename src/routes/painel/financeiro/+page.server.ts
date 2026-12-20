@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { getDB, id } from '#lib/server/db.ts';
 import { isDate } from '#lib/dates.ts';
-import { holdDeadline, now, requireInstructor } from '#lib/server/repo.ts';
+import { holdExpiry, now, requireInstructor } from '#lib/server/repo.ts';
 import { lessonActions } from '../actions';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -52,7 +52,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			return {
 				...r,
 				lessons,
-				deadline: r.method !== 'cash' && !r.claimed_at && lessons.length && inst.pix_key ? holdDeadline(inst, r.created_at) : null
+				deadline: r.method !== 'cash' && !r.claimed_at && lessons.length && inst.pix_key ? holdExpiry(inst.tz, r.created_at, `${lessons[0].date} ${lessons[0].time}`) : null
 			};
 		})
 		// quem avisou que pagou primeiro, depois os pedidos mais antigos

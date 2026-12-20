@@ -19,6 +19,7 @@ export const load: LayoutServerLoad = async ({ params }) => {
 			car: inst.car,
 			phone: inst.phone,
 			hasPix: !!inst.pix_key,
+			cash: !!inst.accept_cash,
 			lessonMin: inst.lesson_minutes || 50,
 			photo: inst.photo ? `/foto/${inst.slug}?v=${inst.photo_v}` : '',
 			credential: inst.credential,
