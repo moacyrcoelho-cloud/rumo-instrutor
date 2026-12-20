@@ -18,12 +18,12 @@
 {#if form?.ok}<p class="okmsg" role="status">{form.ok}</p>{/if}
 {#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
 
-{#if !data.setup.pix || !data.setup.students}
+{#if !data.setup.pix || !data.setup.hours || !data.setup.students}
 	<div class="card steps">
 		<b>Primeiros passos</b>
 		<ol>
 			<li class={{ done: data.setup.pix }}><a href="/painel/config#pix">Cadastre sua chave Pix</a> <span class="mut">para o aluno pagar direto para você</span></li>
-			<li><a href="/painel/config#horarios">Confira seus horários de aula</a></li>
+			<li class={{ done: data.setup.hours }}><a href="/painel/config#horarios">Marque os horários em que você dá aula</a> <span class="mut">sem eles, ninguém consegue agendar</span></li>
 			<li class={{ done: data.setup.students }}><a href="/painel/config">Mande seu link para os alunos</a> <span class="mut">pelo WhatsApp ou Instagram</span></li>
 		</ol>
 	</div>

@@ -67,7 +67,7 @@ export const actions: Actions = {
 		});
 		let t: string;
 		try {
-			t = await bookPackage(db, inst, student, pkg, values.date, values.time);
+			t = await bookPackage(db, inst, student, pkg, values.date, values.time, values.name);
 		} catch (e) {
 			if (e instanceof SlotTakenError)
 				return fail(409, { ...values, error: 'Esse horário acabou de ser ocupado. Escolha outro.' });

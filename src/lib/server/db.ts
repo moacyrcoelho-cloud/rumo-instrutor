@@ -66,6 +66,10 @@ export type Purchase = {
 	token: string;
 	created_at: string;
 	paid_at: string | null;
+	show_link: number;
+	buyer_name: string;
+	lesson_date: string;
+	lesson_time: string;
 };
 
 export type Lesson = {
@@ -141,12 +145,14 @@ export async function studentBalance(db: D1Database, studentId: string) {
 		.prepare(
 			`SELECT
 				(SELECT COALESCE(SUM(lessons), 0) FROM purchases WHERE student_id = ?1 AND status != 'cancelled') AS bought,
+				(SELECT COALESCE(SUM(lessons), 0) FROM purchases WHERE student_id = ?1 AND status = 'paid') AS paid,
 				(SELECT COUNT(*) FROM lessons WHERE student_id = ?1 AND status != 'cancelled') AS booked,
 				(SELECT COUNT(*) FROM purchases WHERE student_id = ?1 AND status = 'pending') AS pending`
 		)
 		.bind(studentId)
-		.first<{ bought: number; booked: number; pending: number }>();
+		.first<{ bought: number; paid: number; booked: number; pending: number }>();
 	const bought = r?.bought ?? 0;
 	const booked = r?.booked ?? 0;
-	return { bought, booked, left: bought - booked, pending: r?.pending ?? 0 };
+	// paidLeft: aulas já pagas e ainda não marcadas. O aluno só marca sozinho com elas.
+	return { bought, booked, left: bought - booked, paidLeft: (r?.paid ?? 0) - booked, pending: r?.pending ?? 0 };
 }

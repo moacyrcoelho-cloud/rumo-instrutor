@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { D1Database } from '@cloudflare/workers-types';
 import { addDays, nowIn } from '#lib/dates.ts';
-import { DEFAULT_SCHEDULE, freeSlots, BOOKING_DAYS, type Schedule, type Taken } from '#lib/slots.ts';
+import { freeSlots, BOOKING_DAYS, type Schedule, type Taken } from '#lib/slots.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
 import { id, parseJSON, studentBalance, token, type Instructor, type Lesson, type Package, type Student } from './db';
 
@@ -10,8 +10,7 @@ export const RESERVED_SLUGS = new Set([
 ]);
 
 export function scheduleOf(inst: Instructor): Schedule {
-	const s = parseJSON<Schedule>(inst.schedule, {});
-	return Object.keys(s).length ? s : DEFAULT_SCHEDULE;
+	return parseJSON<Schedule>(inst.schedule, {});
 }
 
 export function now(inst: Instructor) {
@@ -63,30 +62,16 @@ export async function upsertStudent(
 	db: D1Database,
 	instructorId: string,
 	data: { name: string; phone: string; has_ladv?: boolean; guardian_name?: string; guardian_phone?: string }
-): Promise<Student> {
+): Promise<Student & { isNew: boolean }> {
 	const phone = cleanPhone(data.phone);
 	if (!phone) throw new Error('telefone inválido');
 	const existing = await db
 		.prepare('SELECT * FROM students WHERE instructor_id = ? AND phone = ?')
 		.bind(instructorId, phone)
 		.first<Student>();
-	if (existing) {
-		await db
-			.prepare(
-				`UPDATE students SET name = ?, has_ladv = MAX(has_ladv, ?),
-				 guardian_name = CASE WHEN ? != '' THEN ? ELSE guardian_name END,
-				 guardian_phone = CASE WHEN ? != '' THEN ? ELSE guardian_phone END
-				 WHERE id = ?`
-			)
-			.bind(
-				data.name, data.has_ladv ? 1 : 0,
-				data.guardian_name ?? '', data.guardian_name ?? '',
-				data.guardian_phone ?? '', data.guardian_phone ?? '',
-				existing.id
-			)
-			.run();
-		return { ...existing, name: data.name };
-	}
+	// Quem digita o telefone de um aluno que já existe não muda os dados dele: qualquer pessoa
+	// pode digitar qualquer número na página pública.
+	if (existing) return { ...existing, isNew: false };
 	const s: Student = {
 		id: id(),
 		instructor_id: instructorId,
@@ -107,27 +92,28 @@ export async function upsertStudent(
 		)
 		.bind(s.id, s.instructor_id, s.name, s.phone, s.has_ladv, s.guardian_name, s.guardian_phone, s.token)
 		.run();
-	return s;
+	return { ...s, isNew: true };
 }
 
 /** Compra de pacote + primeira aula, numa transação. Devolve o token do pagamento. */
 export async function bookPackage(
 	db: D1Database,
 	inst: Instructor,
-	student: Student,
+	student: Student & { isNew: boolean },
 	pkg: Package,
 	date: string,
-	time: string
+	time: string,
+	buyerName: string
 ): Promise<string> {
 	const purchaseToken = token();
 	try {
 		await db.batch([
 			db
 				.prepare(
-					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token)
-					 VALUES (?, ?, ?, ?, ?, ?, ?)`
+					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token, show_link, buyer_name, lesson_date, lesson_time)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 				)
-				.bind(id(), inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, purchaseToken),
+				.bind(id(), inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, purchaseToken, student.isNew ? 1 : 0, buyerName, date, time),
 			db
 				.prepare('INSERT INTO lessons (id, instructor_id, student_id, date, time) VALUES (?, ?, ?, ?, ?)')
 				.bind(id(), inst.id, student.id, date, time)
@@ -212,10 +198,10 @@ export async function claimOffer(db: D1Database, inst: Instructor, offer: Offer,
 			payToken = token();
 			await db
 				.prepare(
-					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token)
-					 VALUES (?, ?, ?, ?, ?, ?, ?)`
+					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token, show_link, buyer_name, lesson_date, lesson_time)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 				)
-				.bind(id(), inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, payToken)
+				.bind(id(), inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, payToken, student.isNew ? 1 : 0, w.name, offer.date, offer.time)
 				.run();
 		}
 	}
