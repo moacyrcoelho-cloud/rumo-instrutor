@@ -9,6 +9,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 
+function intIn(v: FormDataEntryValue | null, min: number, max: number) {
+	const n = Number(String(v ?? '').replace(/\D/g, ''));
+	return String(v ?? '').trim() && Number.isInteger(n) && n >= min && n <= max ? n : null;
+}
+
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const inst = requireInstructor(locals);
 	const packages = (
@@ -18,7 +23,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		novo: url.searchParams.has('novo') || !inst.slug,
 		inst: {
 			name: inst.name, slug: inst.slug ?? '', phone: inst.phone, city: inst.city, state: inst.state, car: inst.car, bio: inst.bio,
-			pix_key: inst.pix_key, pix_name: inst.pix_name, pix_city: inst.pix_city, plan: inst.plan, lesson_minutes: inst.lesson_minutes
+			pix_key: inst.pix_key, pix_name: inst.pix_name, pix_city: inst.pix_city, plan: inst.plan, lesson_minutes: inst.lesson_minutes,
+			credential: inst.credential, since_year: inst.since_year, approved: inst.approved, photo: inst.photo ? `/foto/${inst.slug}?v=${inst.photo_v}` : ''
 		},
 		schedule: scheduleOf(inst),
 		packages,
@@ -48,7 +54,7 @@ export const actions: Actions = {
 		if (taken) return fail(400, { section: 'perfil', error: `O endereço "${slug}" já está em uso. Tente outro.` });
 		const first = !inst.slug;
 		await db
-			.prepare('UPDATE instructors SET name = ?, slug = ?, phone = ?, city = ?, state = ?, car = ?, bio = ?, plan = ? WHERE id = ?')
+			.prepare('UPDATE instructors SET name = ?, slug = ?, phone = ?, city = ?, state = ?, car = ?, bio = ?, plan = ?, credential = ?, since_year = ?, approved = ? WHERE id = ?')
 			.bind(
 				name, slug, phone,
 				String(f.get('cidade') ?? '').trim().slice(0, 60),
@@ -56,6 +62,9 @@ export const actions: Actions = {
 				String(f.get('carro') ?? '').trim().slice(0, 80),
 				String(f.get('bio') ?? '').trim().slice(0, 500),
 				f.get('aprendiz') === 'on' ? 'aprendiz' : inst.plan === 'aprendiz' ? 'trial' : inst.plan,
+				String(f.get('credencial') ?? '').trim().slice(0, 40),
+				intIn(f.get('desde'), 1960, new Date().getFullYear()),
+				intIn(f.get('aprovados'), 0, 100000),
 				inst.id
 			)
 			.run();
@@ -76,6 +85,19 @@ export const actions: Actions = {
 			redirect(303, '/painel/config?bemvindo=1#pix');
 		}
 		return { section: 'perfil', ok: 'Perfil salvo.' };
+	},
+	foto: async ({ request, locals }) => {
+		const inst = requireInstructor(locals);
+		const f = await request.formData();
+		const data = String(f.get('foto') ?? '');
+		if (f.get('remover')) {
+			await getDB().prepare("UPDATE instructors SET photo = '', photo_v = ? WHERE id = ?").bind(Date.now(), inst.id).run();
+			return { section: 'foto', ok: 'Foto removida.' };
+		}
+		if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 300_000)
+			return fail(400, { section: 'foto', error: 'Não deu para usar essa imagem. Tente outra foto.' });
+		await getDB().prepare('UPDATE instructors SET photo = ?, photo_v = ? WHERE id = ?').bind(data.slice(data.indexOf(',') + 1), Date.now(), inst.id).run();
+		return { section: 'foto', ok: 'Foto salva.' };
 	},
 	pix: async ({ request, locals }) => {
 		const inst = requireInstructor(locals);

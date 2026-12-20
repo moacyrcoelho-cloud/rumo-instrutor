@@ -8,6 +8,24 @@
 	const i = $derived(data.inst);
 	const keep = () => async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => update({ reset: false });
 	let copied = $state(false);
+	let fotoForm = $state<HTMLFormElement>();
+	let fotoData = $state('');
+	const initials = $derived(i.name.trim().split(/\s+/).filter((p, n, a) => n === 0 || n === a.length - 1).map((p) => p[0]?.toUpperCase()).join(''));
+	/** Corta a foto no centro em 400x400 e manda como JPEG pequeno. */
+	async function pick(e: Event & { currentTarget: HTMLInputElement }) {
+		const input = e.currentTarget;
+		const file = input.files?.[0];
+		if (!file) return;
+		const img = await createImageBitmap(file);
+		const side = Math.min(img.width, img.height);
+		const c = document.createElement('canvas');
+		c.width = c.height = 400;
+		c.getContext('2d')!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 400, 400);
+		fotoData = c.toDataURL('image/jpeg', 0.82);
+		await Promise.resolve();
+		fotoForm?.requestSubmit();
+		input.value = '';
+	}
 	const DAYS = [1, 2, 3, 4, 5, 6, 0];
 	const BASE_HOURS = Array.from({ length: 16 }, (_, h) => `${String(h + 6).padStart(2, '0')}:00`);
 	// svelte-ignore state_referenced_locally
@@ -62,6 +80,20 @@
 {/if}
 
 <h2 id="perfil">Perfil</h2>
+{#if !data.novo}
+	<form class="foto" method="POST" action="?/foto" use:enhance={keep} bind:this={fotoForm}>
+		{#if i.photo}<img src={i.photo} alt="Sua foto" width="72" height="72" />{:else}<div class="av" aria-hidden="true">{initials}</div>{/if}
+		<div>
+			<input id="foto-arq" type="file" accept="image/*" class="vh" onchange={pick} />
+			<label class="sm" for="foto-arq" style="margin:0;display:inline-flex">{i.photo ? 'Trocar foto' : 'Pôr minha foto'}</label>
+			<input type="hidden" name="foto" bind:value={fotoData} />
+			{#if i.photo}<button class="sm" name="remover" value="1">Remover</button>{/if}
+			<p class="mut" style="margin:4px 0 0">Uma foto sua de rosto, de preferência no carro. Aluno confia mais.</p>
+			{#if msg('foto')?.error}<p class="err">{msg('foto')?.error}</p>{/if}
+			{#if msg('foto')?.ok}<p class="okmsg">{msg('foto')?.ok}</p>{/if}
+		</div>
+	</form>
+{/if}
 <form method="POST" action="?/perfil" use:enhance={keep}>
 	<label for="nome">Seu nome</label><input id="nome" name="nome" type="text" value={i.name} required />
 	<label for="slug">Endereço da página</label>
@@ -73,6 +105,11 @@
 		<div style="width:90px"><label for="uf">UF</label><select id="uf" name="uf"><option value=""></option>{#each data.ufs as u (u)}<option selected={u === i.state}>{u}</option>{/each}</select></div>
 	</div>
 	<label for="carro">Carro</label><input id="carro" name="carro" type="text" value={i.car} placeholder="Ex.: carro manual com duplo comando" />
+	<div class="row" style="flex-wrap:nowrap;align-items:flex-end">
+		<div style="flex:1"><label for="desde">Instrutor desde (ano)</label><input id="desde" name="desde" type="text" inputmode="numeric" maxlength="4" value={i.since_year ?? ''} placeholder="2022" /></div>
+		<div style="flex:1"><label for="aprovados">Alunos aprovados</label><input id="aprovados" name="aprovados" type="text" inputmode="numeric" maxlength="6" value={i.approved ?? ''} placeholder="Ex.: 40" /></div>
+	</div>
+	<label for="credencial">Nº do credenciamento no Detran (opcional)</label><input id="credencial" name="credencial" type="text" maxlength="40" value={i.credential} />
 	<label for="bio">Sobre você</label><textarea id="bio" name="bio" placeholder="Experiência, regiões que atende, ponto de encontro…">{i.bio}</textarea>
 	<label class="chk"><input type="checkbox" name="aprendiz" checked={i.plan === 'aprendiz'} /> Ainda estou me credenciando como instrutor (plano grátis)</label>
 	{#if msg('perfil')?.error}<p class="err">{msg('perfil')?.error}</p>{/if}
@@ -146,6 +183,10 @@
 <style>
 	.g { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
 	.pk label { margin-top: 6px; }
+	.foto { display: flex; gap: 14px; align-items: center; margin-bottom: 6px; }
+	.foto img { border-radius: 50%; object-fit: cover; flex: none; }
+	.vh:focus-visible + label { outline: 2px solid var(--y); outline-offset: 2px; }
+	.vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 	.qr :global(svg) { width: 200px; height: 200px; display: block; background: #fff; border-radius: 10px; }
 	.day { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 10px 12px 12px; margin: 0 0 10px; }
 	.day legend { font-weight: 700; padding: 0 4px; }

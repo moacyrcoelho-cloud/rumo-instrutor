@@ -4,6 +4,11 @@
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	const p = $derived(data.pub);
+	const best = $derived(
+		data.packages.length > 1
+			? [...data.packages].sort((a, b) => a.price_cents / a.lessons - b.price_cents / b.lessons)[0].id
+			: null
+	);
 </script>
 
 <svelte:head>
@@ -11,22 +16,28 @@
 	<meta name="description" content="Agende aulas de direção com {p.name}{p.city ? ` em ${p.city}` : ''}. Pagamento por Pix." />
 </svelte:head>
 
-<div class="row start" style="gap:14px;margin:8px 0 18px">
-	<div class="av">{p.initials}</div>
-	<div>
-		<h1 style="margin:0">{p.name}</h1>
+<section class="hero card">
+	{#if p.photo}<img class="ph" src={p.photo} alt="Foto de {p.name}" width="96" height="96" />{:else}<div class="av big-av" aria-hidden="true">{p.initials}</div>{/if}
+	<div class="who">
+		<h1>{p.name}</h1>
 		<div class="mut">Instrutor de trânsito{p.city ? ` · ${p.city}${p.state ? `, ${p.state}` : ''}` : ''}</div>
-		{#if p.car}<div class="mut">Carro: {p.car}</div>{/if}
 	</div>
-</div>
-{#if p.bio}<p>{p.bio}</p>{/if}
+	<ul class="trust">
+		{#if p.credential}<li><span aria-hidden="true">✓</span> Credenciado no Detran · nº {p.credential}</li>{/if}
+		{#if p.years}<li><span aria-hidden="true">✓</span> {p.years} {p.years === 1 ? 'ano' : 'anos'} dando aula</li>{/if}
+		{#if p.approved}<li><span aria-hidden="true">✓</span> {p.approved} alunos aprovados</li>{/if}
+		{#if p.car}<li><span aria-hidden="true">✓</span> Carro: {p.car}</li>{/if}
+		<li><span aria-hidden="true">✓</span> Pix direto para {p.name.split(' ')[0]}, sem intermediário</li>
+	</ul>
+	{#if p.bio}<p class="bio">{p.bio}</p>{/if}
+</section>
 
 <h2>Escolha seu pacote</h2>
 {#each data.packages as pkg (pkg.id)}
 	<a class="card pkg" href="/{p.slug}/agendar?p={pkg.id}">
 		<div class="row">
-			<div><b>{pkg.name}</b>{#if pkg.description}<div class="mut">{pkg.description}</div>{/if}</div>
-			<span class="price">{brl(pkg.price_cents)}</span>
+			<div><b>{pkg.name}</b>{#if pkg.id === best}<div><span class="tag new">Melhor preço por aula</span></div>{/if}{#if pkg.description}<div class="mut">{pkg.description}</div>{/if}</div>
+			<span class="price">{brl(pkg.price_cents)} <span class="go" aria-hidden="true">›</span></span>
 		</div>
 		{#if pkg.lessons > 1}<div class="mut">{brl(Math.round(pkg.price_cents / pkg.lessons))} por aula</div>{/if}
 	</a>
@@ -44,6 +55,15 @@
 </div>
 
 <style>
+	.hero { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; padding: 18px; margin: 8px 0 20px; border-top: 4px solid var(--y); }
+	.hero h1 { margin: 0; font-size: clamp(24px, 6vw, 34px); line-height: 1.1; }
+	.ph { border-radius: 50%; object-fit: cover; border: 3px solid var(--y); }
+	.big-av { width: 96px; height: 96px; font-size: 34px; }
+	.trust { grid-column: 1 / -1; list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+	.trust li { font-size: 15px; }
+	.trust span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 12px; font-weight: 800; margin-inline-end: 6px; }
+	.bio { grid-column: 1 / -1; margin: 10px 0 0; }
+	.go { color: var(--mut); font-weight: 600; margin-inline-start: 4px; }
 	.pkg { display: block; text-decoration: none; }
 	.pkg:hover { border-color: var(--y); }
 	.price { font-weight: 800; font-size: 19px; }

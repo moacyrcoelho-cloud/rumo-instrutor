@@ -124,5 +124,12 @@ export const MIGRATIONS: string[][] = [
 			created_at TEXT NOT NULL DEFAULT (datetime('now'))
 		)`,
 		`CREATE INDEX expenses_instructor ON expenses(instructor_id, date)`
+	],
+	[
+		`ALTER TABLE instructors ADD COLUMN photo TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE instructors ADD COLUMN photo_v INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE instructors ADD COLUMN credential TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE instructors ADD COLUMN since_year INTEGER`,
+		`ALTER TABLE instructors ADD COLUMN approved INTEGER`
 	]
 ];

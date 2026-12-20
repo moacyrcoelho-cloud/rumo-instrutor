@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Logo from '#lib/Logo.svelte';
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 
@@ -15,7 +16,7 @@
 
 <svelte:head><title>Entrar · Rumo Instrutor</title></svelte:head>
 
-<header class="topbar"><div class="wrap"><a class="logo" href="/">Rumo<span>.</span> Instrutor</a></div></header>
+<header class="topbar"><div class="wrap"><Logo full /></div></header>
 
 <main class="wrap">
 	<h1>Entrar</h1>

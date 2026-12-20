@@ -22,6 +22,11 @@ export type Instructor = {
 	trial_ends: string | null;
 	schedule: string;
 	lesson_minutes: number;
+	photo: string;
+	photo_v: number;
+	credential: string;
+	since_year: number | null;
+	approved: number | null;
 	created_at: string;
 };
 

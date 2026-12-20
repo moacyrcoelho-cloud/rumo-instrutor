@@ -18,7 +18,11 @@ export const load: LayoutServerLoad = async ({ params }) => {
 			bio: inst.bio,
 			car: inst.car,
 			phone: inst.phone,
-			hasPix: !!inst.pix_key
+			hasPix: !!inst.pix_key,
+			photo: inst.photo ? `/foto/${inst.slug}?v=${inst.photo_v}` : '',
+			credential: inst.credential,
+			years: inst.since_year ? Math.max(0, new Date().getFullYear() - inst.since_year) : null,
+			approved: inst.approved
 		},
 		packages: packages.map((p) => ({ id: p.id, name: p.name, description: p.description, lessons: p.lessons, price_cents: p.price_cents }))
 	};

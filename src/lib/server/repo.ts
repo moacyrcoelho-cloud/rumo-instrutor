@@ -6,7 +6,7 @@ import { cleanPhone } from '#lib/whatsapp.ts';
 import { id, parseJSON, token, type Instructor, type Lesson, type Package, type Student } from './db';
 
 export const RESERVED_SLUGS = new Set([
-	'a', 'admin', 'api', 'app', 'entrar', 'sair', 'painel', 'vaga', 'ajuda', 'sobre', 'termos', 'privacidade', 'precos', 'blog', 'static', 'rumo'
+	'a', 'admin', 'api', 'app', 'entrar', 'sair', 'painel', 'vaga', 'ajuda', 'sobre', 'termos', 'privacidade', 'precos', 'blog', 'static', 'rumo', 'foto', 'icon'
 ]);
 
 export function scheduleOf(inst: Instructor): Schedule {

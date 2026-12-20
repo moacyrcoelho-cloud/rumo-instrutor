@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Logo from '#lib/Logo.svelte';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 	let { data, children }: LayoutProps = $props();
@@ -16,7 +17,7 @@
 
 <header class="topbar">
 	<div class="wrap">
-		<a class="logo" href="/painel">Rumo<span>.</span></a>
+		<Logo href="/painel" />
 		<span style="margin-inline-start:auto;color:#cfd2d6;font-size:14px">{data.me.name || data.me.email}</span>
 		<form method="POST" action="/sair"><button class="sm" style="background:transparent;color:#cfd2d6;border-color:#3a3f45">Sair</button></form>
 	</div>
