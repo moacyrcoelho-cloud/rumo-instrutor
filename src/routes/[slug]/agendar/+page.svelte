@@ -66,5 +66,6 @@
 
 		{#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
 		<button class="btn block" disabled={busy}>Ir para o pagamento</button>
+		<p class="mut" style="margin-top:10px">Seus dados vão para {data.pub.name}, que cuida deles para as suas aulas. Veja a <a href="/privacidade">Política de privacidade</a>.</p>
 	</form>
 {/if}

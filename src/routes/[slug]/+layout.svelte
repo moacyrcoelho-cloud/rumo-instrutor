@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import SiteFooter from '#lib/SiteFooter.svelte';
 	import type { LayoutProps } from './$types';
 	let { data, children }: LayoutProps = $props();
 </script>
@@ -13,7 +14,7 @@
 <main class="wrap">
 	{@render children()}
 </main>
-<footer class="wrap mut" style="padding-bottom:32px">Agendamento por <a href="/">Rumo Instrutor</a></footer>
+<SiteFooter instrutor />
 
 <style>
 	@media (max-width: 600px) { .host { display: none; } }

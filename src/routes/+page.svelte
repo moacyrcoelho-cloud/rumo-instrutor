@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Logo from '#lib/Logo.svelte';
+	import SiteFooter from '#lib/SiteFooter.svelte';
 </script>
 
 <svelte:head>
@@ -17,6 +18,7 @@
 		<a class="btn" href="/entrar">Criar minha página grátis</a>
 		<p class="mut" style="margin-top:10px">Grátis para sempre com até 3 alunos ativos. A partir do 4º aluno, R$ 29 por mês. Sem cartão de crédito.</p>
 		</div>
+		<div>
 		<div class="phones" aria-label="Exemplo das telas do app">
 			<div class="phone back" aria-hidden="true">
 				<div class="scr">
@@ -44,6 +46,8 @@
 					<div class="pbtn">Escolher horário</div>
 				</div>
 			</div>
+		</div>
+		<p class="ficticio">Exemplo ilustrativo: "Carla Mendes" e os alunos acima são fictícios.</p>
 		</div>
 	</div>
 </section>
@@ -81,6 +85,7 @@
 		<details><summary>Como eu sei que o aluno pagou?</summary><p>O pagamento aparece no seu banco como qualquer Pix. Você confere e toca em "Confirmar recebimento" no app. Até confirmar, a aula fica marcada como "Pix a confirmar".</p></details>
 		<details><summary>O lembrete sai sozinho?</summary><p>Ainda não. O app mostra as aulas do dia com o botão "Lembrar no WhatsApp", e a mensagem já vem escrita. Você só toca em enviar, do seu próprio WhatsApp.</p></details>
 		<details><summary>Meus alunos precisam baixar algum app?</summary><p>Não. O aluno abre o seu link no celular, escolhe o horário e paga. Não precisa criar conta nem senha.</p></details>
+		<details><summary>O Rumo tem ligação com o Detran?</summary><p>Não. O Rumo Instrutor é uma plataforma privada, sem vínculo com o Detran, a Senatran ou qualquer órgão de governo. Ele não credencia instrutores nem interfere em exames.</p></details>
 		<details><summary>E se eu quiser cancelar?</summary><p>Não tem fidelidade nem multa. Você para de pagar quando quiser e volta para o plano grátis.</p></details>
 	</div>
 
@@ -90,6 +95,8 @@
 		<a class="btn" href="/entrar">Criar minha página grátis</a>
 	</div>
 </section>
+
+<SiteFooter />
 
 <style>
 	.hero { background: var(--asf); color: #f4f1e8; padding: 28px 0 36px; }
@@ -116,6 +123,7 @@
 	.cta { margin: 28px 0 40px; text-align: center; padding: 22px; border-top: 4px solid var(--y); }
 	.cta p { margin: 4px 0 14px; }
 	/* celulares de exemplo */
+	.ficticio { text-align: center; color: #a4a8ae; font-size: 12px; margin: 8px auto 0; max-width: 360px; }
 	.phones { position: relative; height: 400px; max-width: 360px; margin-inline: auto; width: 100%; }
 	.phone { position: absolute; width: 196px; height: 390px; border-radius: 28px; background: #0c0d0f; padding: 8px; box-shadow: 0 18px 40px rgb(0 0 0 / .45); }
 	.phone.front { right: 0; top: 10px; z-index: 2; }
