@@ -1,6 +1,9 @@
 <script lang="ts">
 	import Logo from '#lib/Logo.svelte';
 	import SiteFooter from '#lib/SiteFooter.svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
@@ -8,7 +11,7 @@
 	<meta name="description" content="Página com seus preços e horários, agendamento pelo WhatsApp e Pix direto na sua conta. Sem comissão." />
 </svelte:head>
 
-<header class="topbar"><div class="wrap"><Logo full /><a class="sm" style="margin-inline-start:auto" href="/entrar">Entrar</a></div></header>
+<header class="topbar"><div class="wrap"><Logo full /><a class="sm" style="margin-inline-start:auto" href={data.logged ? '/painel' : '/entrar'}>{data.logged ? 'Meu painel' : 'Entrar'}</a></div></header>
 
 <section class="hero">
 	<div class="wrap hero-in">

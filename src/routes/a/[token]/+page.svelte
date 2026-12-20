@@ -1,11 +1,13 @@
 <script lang="ts">
 	import SiteFooter from '#lib/SiteFooter.svelte';
 	import { enhance } from '$app/forms';
-	import { calendarLink, fmtDay, WEEKDAYS, weekday } from '#lib/dates.ts';
+	import { calendarLink, fmtDay } from '#lib/dates.ts';
+	import SlotPicker from '#lib/SlotPicker.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	let busy = $state(false);
+	let chosen = $state<string[]>([]);
 	const first = $derived(data.student.name.split(' ')[0]);
 	const done = () => {
 		busy = true;
@@ -55,22 +57,12 @@
 
 	{#if data.balance.left > 0 && data.balance.paidLeft <= 0}
 		<p class="card">Você marca as próximas aulas aqui assim que {data.instructor.name.split(' ')[0]} confirmar o seu Pix.</p>
-	{:else if data.balance.paidLeft > 0 && data.day}
-		<h2>Marcar aula</h2>
-		<nav class="chips" aria-label="Dias">
-			{#each data.days as d (d)}
-				<a href="?d={d}" aria-current={d === data.day} data-sveltekit-noscroll>{WEEKDAYS[weekday(d)]}<b>{Number(d.slice(8))}</b></a>
-			{/each}
-		</nav>
+	{:else if data.balance.paidLeft > 0 && data.days.length}
+		<h2>Marcar aulas</h2>
+		<p class="mut" style="margin-top:0">Você tem {data.balance.paidLeft} {data.balance.paidLeft === 1 ? 'aula paga' : 'aulas pagas'} para marcar.</p>
 		<form method="POST" action="?/marcar" use:enhance={done}>
-			<input type="hidden" name="data" value={data.day} />
-			<h3>{fmtDay(data.day)}</h3>
-			<div class="slots">
-				{#each data.slots as t (t)}
-					<label><input type="radio" name="hora" value={t} required /><span>{t}</span></label>
-				{/each}
-			</div>
-			<button class="btn block" disabled={busy}>Marcar aula</button>
+			<SlotPicker days={data.days} max={data.balance.paidLeft} bind:selected={chosen} />
+			<button class="btn block" disabled={busy || !chosen.length}>{chosen.length > 1 ? `Marcar ${chosen.length} aulas` : 'Marcar aula'}</button>
 		</form>
 	{:else if data.balance.left <= 0 && data.instructor.slug}
 		<a class="btn block" href="/{data.instructor.slug}">Comprar mais aulas</a>

@@ -140,6 +140,7 @@ export const MIGRATIONS: string[][] = [
 		`ALTER TABLE purchases ADD COLUMN lesson_time TEXT NOT NULL DEFAULT ''`,
 		// Instrutor novo começa sem horários. Quem já tinha página no ar e nunca salvou
 		// horários continua com a grade padrão que os alunos já viam.
+		`ALTER TABLE lessons ADD COLUMN purchase_id TEXT`,
 		`UPDATE instructors SET schedule = '{"1":["07:00","08:00","09:00","10:00","14:00","15:00","16:00","17:00"],"2":["07:00","08:00","09:00","10:00","14:00","15:00","16:00","17:00"],"3":["07:00","08:00","09:00","10:00","14:00","15:00","16:00","17:00"],"4":["07:00","08:00","09:00","10:00","14:00","15:00","16:00","17:00"],"5":["07:00","08:00","09:00","10:00","14:00","15:00","16:00","17:00"],"6":["08:00","09:00","10:00","11:00"]}' WHERE slug IS NOT NULL AND schedule IN ('', '{}')`
 	]
 ];

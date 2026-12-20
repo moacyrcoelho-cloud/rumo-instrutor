@@ -1,32 +1,28 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { brl, fmtDay, WEEKDAYS, weekday } from '#lib/dates.ts';
+	import { brl } from '#lib/dates.ts';
+	import SlotPicker from '#lib/SlotPicker.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	let busy = $state(false);
 	let minor = $state(false);
 	const slug = $derived(data.pub.slug);
+	// svelte-ignore state_referenced_locally
+	let chosen = $state<string[]>(form?.chosen ?? []);
+	const many = $derived(data.pkg.lessons > 1);
 </script>
 
 <svelte:head><title>Agendar · {data.pub.name}</title></svelte:head>
 
 <a class="sm" href="/{slug}">‹ Pacotes</a>
-<h1 style="margin-top:14px">Quando é a primeira aula?</h1>
+<h1 style="margin-top:14px">{many ? 'Escolha os dias das aulas' : 'Quando é a aula?'}</h1>
 <div class="card row"><span>{data.pkg.name}</span><b>{brl(data.pkg.price_cents)}</b></div>
 
-{#if !data.day}
+{#if !data.days.length}
 	<p class="err">Não há horários livres nas próximas semanas.</p>
 	<a class="btn" href="/{slug}/espera">Entrar na lista de espera</a>
 {:else}
-	<nav class="chips" aria-label="Dias">
-		{#each data.days as d (d)}
-			<a href="?p={data.pkg.id}&d={d}" aria-current={d === data.day} data-sveltekit-noscroll>
-				{WEEKDAYS[weekday(d)]}<b>{Number(d.slice(8))}</b>
-			</a>
-		{/each}
-	</nav>
-
 	<form
 		method="POST"
 		use:enhance={() => {
@@ -38,14 +34,8 @@
 		}}
 	>
 		<input type="hidden" name="pacote" value={data.pkg.id} />
-		<input type="hidden" name="data" value={data.day} />
-		<h3>Horários livres em {fmtDay(data.day)}</h3>
-		<div class="slots" role="radiogroup" aria-label="Horário">
-			{#each data.slots as t (t)}
-				<label><input type="radio" name="hora" value={t} required checked={form?.time === t && form?.date === data.day} /><span>{t}</span></label>
-			{/each}
-		</div>
-		<p class="mut" style="margin-top:10px">{data.pkg.lessons > 1 ? 'As outras aulas do pacote você marca depois, pelo link que vai receber.' : ''}</p>
+		{#if many}<p class="mut" style="margin-top:0">Seu pacote tem {data.pkg.lessons} aulas. Marque quantas quiser agora; as que faltarem você marca depois, pelo link que vai receber, quando o Pix for confirmado.</p>{/if}
+		<SlotPicker days={data.days} max={data.pkg.lessons} bind:selected={chosen} />
 
 		<h2>Seus dados</h2>
 		<p class="mut">Sem senha e sem instalar nada.</p>
@@ -65,7 +55,7 @@
 		<div aria-hidden="true" style="position:absolute;left:-9999px"><input name="site" tabindex="-1" autocomplete="off" /></div>
 
 		{#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
-		<button class="btn block" disabled={busy}>Ir para o pagamento</button>
+		<button class="btn block" disabled={busy || !chosen.length}>{chosen.length ? 'Ir para o pagamento' : 'Escolha pelo menos um horário'}</button>
 		<p class="mut" style="margin-top:10px">Seus dados vão para {data.pub.name}, que cuida deles para as suas aulas. Veja a <a href="/privacidade">Política de privacidade</a>.</p>
 	</form>
 {/if}

@@ -28,6 +28,13 @@ export const load: PageServerLoad = async ({ params }) => {
 					.bind(p.student_id)
 					.first<{ date: string; time: string }>()
 			: null;
+	// Todas as aulas marcadas junto com esta compra
+	const booked = (
+		await db
+			.prepare(`SELECT date, time FROM lessons WHERE purchase_id = ? AND status = 'scheduled' ORDER BY date, time`)
+			.bind(p.id)
+			.all<{ date: string; time: string }>()
+	).results;
 	let code: string | null = null;
 	let qr: string | null = null;
 	if (inst.pix_key && p.status === 'pending') {
@@ -45,6 +52,7 @@ export const load: PageServerLoad = async ({ params }) => {
 		studentName: p.buyer_name || student?.name || '',
 		studentLink: student ? `/a/${student.token}` : null,
 		first,
+		booked,
 		code,
 		qr
 	};

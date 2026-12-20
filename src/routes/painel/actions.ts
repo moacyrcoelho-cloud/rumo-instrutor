@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { getDB, type Lesson } from '#lib/server/db.ts';
-import { cancelLesson, requireInstructor } from '#lib/server/repo.ts';
+import { cancelLesson, now, requireInstructor } from '#lib/server/repo.ts';
 
 type Ev = { request: Request; locals: App.Locals };
 
@@ -18,11 +18,24 @@ export const lessonActions = {
 	cancelar_compra: async ({ request, locals }: Ev) => {
 		const inst = requireInstructor(locals);
 		const f = await request.formData();
-		await getDB()
+		const db = getDB();
+		const pid = String(f.get('compra'));
+		const r = await db
 			.prepare(`UPDATE purchases SET status = 'cancelled' WHERE id = ? AND instructor_id = ? AND status = 'pending'`)
-			.bind(String(f.get('compra')), inst.id)
+			.bind(pid, inst.id)
 			.run();
-		return { ok: 'Compra cancelada.' };
+		if (!r.meta.changes) return { ok: 'Compra cancelada.' };
+		// As aulas que o aluno marcou junto com essa compra e ainda não aconteceram voltam a ficar livres.
+		const n = now(inst);
+		const freed = await db
+			.prepare(
+				`UPDATE lessons SET status = 'cancelled' WHERE purchase_id = ? AND instructor_id = ? AND status = 'scheduled'
+				 AND (date > ? OR (date = ? AND time > ?))`
+			)
+			.bind(pid, inst.id, n.date, n.date, n.time)
+			.run();
+		const k = freed.meta.changes ?? 0;
+		return { ok: k ? `Compra cancelada. ${k === 1 ? '1 horário voltou a ficar livre' : `${k} horários voltaram a ficar livres`}.` : 'Compra cancelada.' };
 	},
 	desmarcar: async ({ request, locals }: Ev) => {
 		const inst = requireInstructor(locals);

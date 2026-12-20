@@ -95,17 +95,36 @@ export async function upsertStudent(
 	return { ...s, isNew: true };
 }
 
-/** Compra de pacote + primeira aula, numa transação. Devolve o token do pagamento. */
+/**
+ * Lê as aulas escolhidas ("AAAA-MM-DD HH:MM", campo "aula") e confere se cada uma está livre.
+ * Devolve a lista em ordem, ou uma mensagem de erro.
+ */
+export function chosenLessons(f: FormData, a: Awaited<ReturnType<typeof availability>>, max: number) {
+	const raw = f.getAll('aula').map(String).filter((v) => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v));
+	// formulário antigo, de uma aula só
+	if (!raw.length && f.get('data') && f.get('hora')) raw.push(`${f.get('data')} ${f.get('hora')}`);
+	const list = [...new Set(raw)].sort().map((s) => ({ date: s.slice(0, 10), time: s.slice(11) }));
+	if (!list.length) return { error: 'Escolha pelo menos um horário.' };
+	if (list.length > max) return { error: `Escolha no máximo ${max} ${max === 1 ? 'aula' : 'aulas'}.` };
+	for (const l of list) {
+		if (!freeSlots(a.schedule, l.date, a.taken, a.blocks, a.now).includes(l.time))
+			return { error: `O horário de ${l.date.split('-').reverse().slice(0, 2).join('/')} às ${l.time} acabou de ser ocupado. Escolha outro.` };
+	}
+	return { list };
+}
+
+/** Compra de pacote + aulas escolhidas, numa transação. Devolve o token do pagamento. */
 export async function bookPackage(
 	db: D1Database,
 	inst: Instructor,
 	student: Student & { isNew: boolean },
 	pkg: Package,
-	date: string,
-	time: string,
+	lessons: { date: string; time: string }[],
 	buyerName: string
 ): Promise<string> {
 	const purchaseToken = token();
+	const purchaseId = id();
+	const [first] = lessons;
 	try {
 		await db.batch([
 			db
@@ -113,16 +132,32 @@ export async function bookPackage(
 					`INSERT INTO purchases (id, instructor_id, student_id, package_name, lessons, price_cents, token, show_link, buyer_name, lesson_date, lesson_time)
 					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 				)
-				.bind(id(), inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, purchaseToken, student.isNew ? 1 : 0, buyerName, date, time),
-			db
-				.prepare('INSERT INTO lessons (id, instructor_id, student_id, date, time) VALUES (?, ?, ?, ?, ?)')
-				.bind(id(), inst.id, student.id, date, time)
+				.bind(purchaseId, inst.id, student.id, pkg.name, pkg.lessons, pkg.price_cents, purchaseToken, student.isNew ? 1 : 0, buyerName, first.date, first.time),
+			...lessons.map((l) =>
+				db
+					.prepare('INSERT INTO lessons (id, instructor_id, student_id, date, time, purchase_id) VALUES (?, ?, ?, ?, ?, ?)')
+					.bind(id(), inst.id, student.id, l.date, l.time, purchaseId)
+			)
 		]);
 	} catch (e) {
 		if (isUniqueError(e)) throw new SlotTakenError();
 		throw e;
 	}
 	return purchaseToken;
+}
+
+/** Várias aulas de uma vez; se uma der conflito, nenhuma é marcada. */
+export async function bookLessons(db: D1Database, inst: Instructor, studentId: string, lessons: { date: string; time: string }[]) {
+	try {
+		await db.batch(
+			lessons.map((l) =>
+				db.prepare('INSERT INTO lessons (id, instructor_id, student_id, date, time) VALUES (?, ?, ?, ?, ?)').bind(id(), inst.id, studentId, l.date, l.time)
+			)
+		);
+	} catch (e) {
+		if (isUniqueError(e)) throw new SlotTakenError();
+		throw e;
+	}
 }
 
 export async function bookLesson(db: D1Database, inst: Instructor, studentId: string, date: string, time: string) {
