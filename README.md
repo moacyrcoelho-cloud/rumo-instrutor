@@ -47,10 +47,12 @@ Sem `RESEND_API_KEY`, o código de acesso aparece no terminal e na tela (só em 
 ## Colocar no ar (Cloudflare)
 
 1. Crie uma conta grátis em cloudflare.com.
-2. `npx wrangler login`
-3. `npm run build` e depois `npx wrangler deploy` (o banco D1 é criado na primeira vez). Esse passo ainda não foi testado numa conta real: confira na primeira publicação.
-4. Configure as variáveis do Worker no painel da Cloudflare:
-   - `RESEND_API_KEY` (secreta) e `EMAIL_FROM`, por exemplo `Rumo Instrutor <acesso@rumoinstrutor.com.br>`.
+2. `npx cf deploy` (faz o build e publica; o banco D1 é criado na primeira vez). `npx cf deploy --dry-run` confere sem publicar.
+   Pelo painel da Cloudflare, dá para ligar o repositório do GitHub (Workers & Pages > Criar > Importar repositório) com o comando de deploy `npx cf deploy`.
+3. No painel do Worker, em Configurações > Variáveis e segredos, adicione:
+   - `RESEND_API_KEY` (segredo).
+   - `EMAIL_FROM` depois de verificar o domínio no Resend, por exemplo `Rumo Instrutor <acesso@rumoinstrutor.com.br>`.
+     Antes disso, o padrão `onboarding@resend.dev` só entrega para o e-mail da conta Resend.
 5. Aponte o domínio `rumoinstrutor.com.br` para o Worker (Workers & Pages > seu Worker > Domínios).
 
 ## Próximos passos
