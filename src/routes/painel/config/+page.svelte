@@ -87,6 +87,10 @@
 		sched[d] = [...new Set([...sched[d], t])].sort();
 		extra[d] = '';
 	}
+	function clearAll() {
+		for (const d of DAYS) sched[d] = [];
+		gridDone = false;
+	}
 	function copyMonday() {
 		for (const d of [2, 3, 4, 5]) sched[d] = [...sched[1]];
 	}
@@ -255,6 +259,9 @@
 		</details>
 
 		<p class="mut">Toque nos horários em que cada aula começa. Dia sem nada marcado fica fechado.</p>
+		{#if DAYS.some((d) => sched[d].length)}
+			<button type="button" class="sm" style="margin-bottom:10px" onclick={clearAll}>Limpar todos os dias</button>
+		{/if}
 		{#each DAYS as d (d)}
 			<fieldset class="day">
 				<legend>{WEEKDAYS_LONG[d]} <span class="mut">{sched[d].length ? `${sched[d].length} horário(s)` : 'fechado'}</span></legend>
@@ -266,6 +273,7 @@
 				<div class="add">
 					<input type="time" aria-label="Outro horário de {WEEKDAYS_LONG[d]}" bind:value={extra[d]} />
 					<button type="button" class="sm" onclick={() => addTime(d)}>Adicionar horário</button>
+					{#if sched[d].length}<button type="button" class="sm" onclick={() => (sched[d] = [])}>Limpar</button>{/if}
 				</div>
 				{#if d === 1}
 					<button type="button" class="sm" onclick={copyMonday}>Repetir os horários de segunda de terça a sexta</button>
@@ -307,7 +315,7 @@
 	.wd span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; font-weight: 600; cursor: pointer; }
 	.wd input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.wd input:focus-visible + span { outline: 2px solid var(--y); outline-offset: 2px; }
-	.add { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+	.add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 	.hrs input:focus-visible + span { outline: 2px solid var(--y); outline-offset: 2px; }
 	@media (max-width: 480px) { .g { grid-template-columns: 1fr 1fr; } .g > :first-child { grid-column: 1 / -1; } }
 </style>

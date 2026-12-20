@@ -118,7 +118,6 @@ export const actions: Actions = {
 			const times = parseTimes(f.getAll(`d${d}`).map(String).join(', '));
 			if (times.length) sched[String(d)] = times;
 		}
-		if (!Object.keys(sched).length) return fail(400, { section: 'horarios', error: 'Cadastre pelo menos um horário.' });
 		// Sem os campos (formulário antigo), mantém o que já estava salvo.
 		const dur = f.has('duracao') ? Number(f.get('duracao')) : inst.lesson_minutes || 50;
 		const gap = f.has('intervalo') ? Number(f.get('intervalo')) : (inst.gap_minutes ?? 10);
@@ -128,7 +127,10 @@ export const actions: Actions = {
 			.prepare('UPDATE instructors SET schedule = ?, lesson_minutes = ?, gap_minutes = ? WHERE id = ?')
 			.bind(JSON.stringify(sched), dur, gap, inst.id)
 			.run();
-		return { section: 'horarios', ok: 'Horários salvos.' };
+		return {
+			section: 'horarios',
+			ok: Object.keys(sched).length ? 'Horários salvos.' : 'Horários limpos. Ninguém consegue marcar aula até você escolher novos horários.'
+		};
 	},
 	pacote: async ({ request, locals }) => {
 		const inst = requireInstructor(locals);

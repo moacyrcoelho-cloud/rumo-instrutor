@@ -2,7 +2,7 @@ import { addDays, weekday } from './dates';
 
 export type Schedule = Record<string, string[]>;
 
-export const BOOKING_DAYS = 21;
+export const BOOKING_DAYS = 30;
 /** Antecedência mínima para o aluno marcar, em minutos. */
 export const MIN_NOTICE_MIN = 120;
 
