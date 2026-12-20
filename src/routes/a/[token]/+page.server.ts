@@ -1,8 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { getDB, parseJSON, studentBalance, type Instructor, type Lesson, type Student } from '#lib/server/db.ts';
-import { availability, bookLesson, cancelLesson, SlotTakenError } from '#lib/server/repo.ts';
-import { bookableDays, freeSlots } from '#lib/slots.ts';
-import { isDate, isTime } from '#lib/dates.ts';
+import { availability, bookLessons, cancelLesson, chosenLessons, SlotTakenError } from '#lib/server/repo.ts';
+import { bookableDays } from '#lib/slots.ts';
 import { readiness, SKILLS } from '#lib/skills.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -23,7 +22,7 @@ function canCancel(l: { date: string; time: string }, now: { date: string; time:
 	return new Date(`${now.date}T${now.time}:00Z`).getTime() <= limit;
 }
 
-export const load: PageServerLoad = async ({ params, url }) => {
+export const load: PageServerLoad = async ({ params }) => {
 	const { db, s, inst } = await ctx(params.token);
 	const a = await availability(db, inst);
 	const lessons = (
@@ -35,8 +34,6 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const balance = await studentBalance(db, s.id);
 	const skills = parseJSON<Record<string, number>>(s.skills, {});
 	const days = balance.paidLeft > 0 ? bookableDays(a.schedule, a.taken, a.blocks, a.now) : [];
-	const d = url.searchParams.get('d');
-	const day = days.find((x) => x.date === d) ?? days[0] ?? null;
 	const isPast = (l: { date: string; time: string }) => l.date < a.now.date || (l.date === a.now.date && l.time <= a.now.time);
 	return {
 		student: { name: s.name, has_ladv: !!s.has_ladv },
@@ -46,9 +43,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		balance,
 		readiness: readiness(skills),
 		skills: SKILLS.map((k) => ({ label: k.label, level: skills[k.key] ?? 0 })),
-		days: days.map((x) => x.date),
-		day: day?.date ?? null,
-		slots: day?.slots ?? []
+		days
 	};
 };
 
@@ -56,23 +51,21 @@ export const actions: Actions = {
 	marcar: async ({ request, params }) => {
 		const { db, s, inst } = await ctx(params.token);
 		const f = await request.formData();
-		const date = String(f.get('data') ?? '');
-		const time = String(f.get('hora') ?? '');
-		if (!isDate(date) || !isTime(time)) return fail(400, { error: 'Escolha um horário.' });
 		const balance = await studentBalance(db, s.id);
 		if (balance.left <= 0) return fail(400, { error: 'Você não tem aulas no saldo. Compre um pacote novo.' });
 		if (balance.paidLeft <= 0)
 			return fail(400, { error: `Você marca as próximas aulas assim que ${inst.name.split(' ')[0]} confirmar o seu Pix.` });
 		const a = await availability(db, inst);
-		if (!freeSlots(a.schedule, date, a.taken, a.blocks, a.now).includes(time))
-			return fail(409, { error: 'Esse horário acabou de ser ocupado. Escolha outro.' });
+		const picked = chosenLessons(f, a, balance.paidLeft);
+		if (!picked.list) return fail(409, { error: picked.error });
 		try {
-			await bookLesson(db, inst, s.id, date, time);
+			await bookLessons(db, inst, s.id, picked.list);
 		} catch (e) {
-			if (e instanceof SlotTakenError) return fail(409, { error: 'Esse horário acabou de ser ocupado. Escolha outro.' });
+			if (e instanceof SlotTakenError) return fail(409, { error: 'Um dos horários acabou de ser ocupado. Escolha outro.' });
 			throw e;
 		}
-		return { ok: `Aula marcada para ${date.split('-').reverse().slice(0, 2).join('/')} às ${time}.` };
+		const n = picked.list.length;
+		return { ok: n === 1 ? `Aula marcada para ${picked.list[0].date.split('-').reverse().slice(0, 2).join('/')} às ${picked.list[0].time}.` : `${n} aulas marcadas.` };
 	},
 	desmarcar: async ({ request, params }) => {
 		const { db, s, inst } = await ctx(params.token);

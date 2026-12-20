@@ -21,14 +21,23 @@
 	const proof = $derived(
 		waLink(
 			data.pub.phone,
-			`Oi, ${first}! Aqui é ${data.studentName}. Acabei de pagar o Pix de ${brl(data.purchase.price_cents)} (${data.purchase.name})${data.first ? ` da aula de ${fmtDay(data.first.date)} às ${data.first.time}` : ''}. Segue o comprovante.`
+			`Oi, ${first}! Aqui é ${data.studentName}. Acabei de pagar o Pix de ${brl(data.purchase.price_cents)} (${data.purchase.name})${data.booked.length > 1 ? ` (${data.booked.length} aulas, a primeira em ${fmtDay(data.booked[0].date)} às ${data.booked[0].time})` : data.first ? ` da aula de ${fmtDay(data.first.date)} às ${data.first.time}` : ''}. Segue o comprovante.`
 		)
 	);
 </script>
 
 <svelte:head><title>Pagamento · {data.pub.name}</title></svelte:head>
 
-{#if data.first}
+{#if data.booked.length > 1}
+	<div class="okmsg">
+		<b>{data.booked.length} aulas reservadas:</b>
+		<ul class="bk">
+			{#each data.booked as b (b.date + b.time)}
+				<li>{fmtDay(b.date)} às {b.time} · <a href={calendarLink(`Aula de direção com ${first}`, b.date, b.time)} target="_blank" rel="noopener">pôr na agenda</a></li>
+			{/each}
+		</ul>
+	</div>
+{:else if data.first}
 	<p class="okmsg">Horário reservado: {fmtDay(data.first.date)} às {data.first.time}. <a href={calendarLink(`Aula de direção com ${first}`, data.first.date, data.first.time)} target="_blank" rel="noopener">Pôr na minha agenda</a></p>
 {/if}
 
@@ -75,6 +84,7 @@
 {/if}
 
 <style>
+	.bk { margin: 6px 0 0; padding-inline-start: 20px; }
 	.qr { width: 220px; margin: 10px auto; background: #fff; padding: 8px; border-radius: 10px; }
 	.qr :global(svg) { display: block; width: 100%; height: auto; }
 </style>
