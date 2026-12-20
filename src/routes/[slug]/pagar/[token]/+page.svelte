@@ -61,11 +61,20 @@
 {:else if data.cash}
 	<h1>Aula{data.booked.length > 1 ? 's' : ''} reservada{data.booked.length > 1 ? 's' : ''}!</h1>
 	<div class="card" style="text-align:center">
-		<div class="mut">Pague em dinheiro para {first} no dia da primeira aula</div>
+		<div class="mut">Pague para {first} no dia da primeira aula, em Pix ou dinheiro</div>
 		<div class="big">{brl(data.purchase.price_cents)}</div>
 		<div class="mut">{data.purchase.name}</div>
 	</div>
-	{#if data.pub.phone}<a class="btn wa block" style="margin-top:12px" href={waLink(data.pub.phone, `Oi, ${first}! Aqui é ${data.studentName}. Reservei ${data.purchase.name} pela sua página e vou pagar em dinheiro na primeira aula${data.booked.length ? ` (${fmtDay(data.booked[0].date)} às ${data.booked[0].time})` : ''}.`)} target="_blank" rel="noopener">Avisar {first} no WhatsApp</a>{/if}
+	{#if data.pub.phone}<a class="btn wa block" style="margin-top:12px" href={waLink(data.pub.phone, `Oi, ${first}! Aqui é ${data.studentName}. Reservei ${data.purchase.name} pela sua página e vou pagar na primeira aula${data.booked.length ? ` (${fmtDay(data.booked[0].date)} às ${data.booked[0].time})` : ''}.`)} target="_blank" rel="noopener">Avisar {first} no WhatsApp</a>{/if}
+	{#if data.code}
+		<details style="margin-top:12px">
+			<summary>Prefiro pagar por Pix agora</summary>
+			{#if data.qr}<div class="qr">{@html data.qr}</div>{/if}
+			<div class="pix">{data.code}</div>
+			<button class="btn alt block" type="button" onclick={copy}>{copied ? 'Código copiado' : 'Copiar código'}</button>
+			<p class="mut" style="margin-top:8px">Depois de pagar, mande o comprovante para {first} pelo WhatsApp.</p>
+		</details>
+	{/if}
 {:else if paid}
 	<h1>Pronto!</h1>
 	<p>Avisamos {first} que você pagou, e seus horários continuam reservados. Agora mande o comprovante pelo WhatsApp. Quando {first} confirmar o recebimento, a aula fica garantida.</p>

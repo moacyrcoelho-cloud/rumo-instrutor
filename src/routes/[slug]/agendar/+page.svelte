@@ -59,7 +59,7 @@
 			<h2>Como vai pagar?</h2>
 			<div class="pay">
 				<label><input type="radio" name="pagamento" value="pix" checked={form?.method !== 'cash'} /><span><b>Pix agora</b><small>Garante os horários na hora.</small></span></label>
-				<label><input type="radio" name="pagamento" value="dinheiro" checked={form?.method === 'cash'} /><span><b>Dinheiro na aula</b><small>Você paga para {data.pub.name.split(' ')[0]} no dia da primeira aula.</small></span></label>
+				<label><input type="radio" name="pagamento" value="dinheiro" checked={form?.method === 'cash'} /><span><b>Pagar na aula</b><small>Você paga para {data.pub.name.split(' ')[0]} no dia da primeira aula, em Pix ou dinheiro.</small></span></label>
 			</div>
 		{/if}
 

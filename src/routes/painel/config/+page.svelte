@@ -182,8 +182,8 @@
 		<label for="chave">Chave (celular, e-mail, CPF, CNPJ ou aleatória)</label><input id="chave" name="chave" type="text" value={i.pix_key} required />
 		<label for="titular">Nome do titular, como aparece no banco</label><input id="titular" name="titular" type="text" value={i.pix_name} placeholder={i.name} />
 		<label for="cidade_pix">Cidade do titular</label><input id="cidade_pix" name="cidade_pix" type="text" value={i.pix_city} placeholder={i.city} />
-		<label class="chk"><input type="checkbox" name="dinheiro" checked={i.accept_cash} /> Também aceito dinheiro na aula</label>
-		<p class="mut" style="margin-top:0">Com isso ligado, o aluno escolhe entre Pix agora ou dinheiro no dia. Quem escolhe dinheiro não tem prazo para pagar, e você marca "Recebi" em Pagamentos.</p>
+		<label class="chk"><input type="checkbox" name="dinheiro" checked={i.accept_cash} /> Também aceito pagamento na hora da aula (Pix ou dinheiro)</label>
+		<p class="mut" style="margin-top:0">Com isso ligado, o aluno escolhe entre pagar o Pix agora ou pagar no dia da aula, em Pix ou dinheiro. Quem escolhe pagar na aula não tem prazo de 2 horas, e você marca "Recebi" em Pagamentos.</p>
 		{#if msg('pix')?.error}<p class="err">{msg('pix')?.error}</p>{/if}
 		{#if msg('pix')?.ok}<p class="okmsg">{msg('pix')?.ok}</p>{/if}
 		{#if netError === 'pix'}<p class="err" role="alert">Não deu para salvar. Confira sua internet e tente de novo.</p>{/if}

@@ -37,7 +37,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	).results;
 	let code: string | null = null;
 	let qr: string | null = null;
-	if (inst.pix_key && p.status === 'pending' && p.method !== 'cash') {
+	if (inst.pix_key && p.status === 'pending') {
 		code = pixPayload({
 			key: inst.pix_key,
 			name: inst.pix_name || inst.name,
