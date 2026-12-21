@@ -35,6 +35,7 @@ export const actions: Actions = {
 			ladv: f.get('ladv') === 'on',
 			guardian_name: String(f.get('resp_nome') ?? '').trim().slice(0, 80),
 			guardian_phone: String(f.get('resp_telefone') ?? ''),
+			pickup: String(f.get('encontro') ?? '').trim().slice(0, 160),
 			chosen: f.getAll('aula').map(String),
 			pkg: String(f.get('pacote') ?? ''),
 			method: inst.accept_cash && f.get('pagamento') === 'dinheiro' ? ('cash' as const) : ('pix' as const)
@@ -68,7 +69,8 @@ export const actions: Actions = {
 			phone: values.phone,
 			has_ladv: values.ladv,
 			guardian_name: values.guardian_name,
-			guardian_phone: values.guardian_phone
+			guardian_phone: values.guardian_phone,
+			pickup: values.pickup
 		});
 		let t: string;
 		try {

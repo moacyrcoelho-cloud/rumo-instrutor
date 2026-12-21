@@ -87,3 +87,6 @@ details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: 
 details summary::-webkit-details-marker { display: none; }
 details summary::before { content: '+'; font-size: 20px; line-height: 1; }
 details[open] summary::before { content: '−'; }
+
+.rules { margin: 12px 0; }
+.rules p { margin: 4px 0 0; color: var(--mut); white-space: pre-line; }

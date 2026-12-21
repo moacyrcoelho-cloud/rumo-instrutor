@@ -48,6 +48,8 @@
 		<input id="nome" name="nome" type="text" autocomplete="name" value={form?.name ?? ''} required />
 		<label for="telefone">WhatsApp com DDD</label>
 		<input id="telefone" name="telefone" type="tel" autocomplete="tel" placeholder="(47) 99999-9999" value={form?.phone ?? ''} required />
+		<label for="encontro">Onde {data.pub.name.split(' ')[0]} te encontra? (opcional)</label>
+		<input id="encontro" name="encontro" type="text" maxlength="160" placeholder="Rua e número, ou um ponto conhecido" value={form?.pickup ?? ''} />
 		<label class="chk"><input type="checkbox" name="ladv" checked={form?.ladv ?? false} /> Já tenho a LADV (licença para aprender a dirigir)</label>
 		<label class="chk"><input type="checkbox" bind:checked={minor} /> Quem paga as aulas é meu pai, mãe ou responsável</label>
 		{#if minor || form?.guardian_name}
@@ -67,6 +69,7 @@
 			</div>
 		{/if}
 
+		{#if data.pub.rules}<div class="card rules"><b>Combinados de {data.pub.name.split(' ')[0]}</b><p>{data.pub.rules}</p></div>{/if}
 		{#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
 		<button class="btn block" disabled={busy || !chosen.length}>{chosen.length ? 'Continuar' : 'Escolha pelo menos um horário'}</button>
 		<p class="mut" style="margin-top:10px">Seus dados vão para {data.pub.name}, que cuida deles para as suas aulas. Veja a <a href="/privacidade">Política de privacidade</a>.</p>

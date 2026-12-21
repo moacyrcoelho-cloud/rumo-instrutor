@@ -14,6 +14,7 @@ export type Instructor = {
 	state: string;
 	bio: string;
 	car: string;
+	rules: string;
 	pix_key: string;
 	pix_name: string;
 	pix_city: string;
@@ -51,6 +52,7 @@ export type Student = {
 	has_ladv: number;
 	guardian_name: string;
 	guardian_phone: string;
+	pickup?: string;
 	notes: string;
 	skills: string;
 	token: string;

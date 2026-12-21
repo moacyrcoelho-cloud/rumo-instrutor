@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const [lessons, blocks] = await db.batch([
 		db
 			.prepare(
-				`SELECT l.id, l.date, l.time, l.status, s.id AS student_id, s.name, s.phone, s.token,
+				`SELECT l.id, l.date, l.time, l.status, s.id AS student_id, s.name, s.phone, s.token, s.pickup,
 				 (SELECT COUNT(*) FROM purchases p WHERE p.student_id = s.id AND p.status = 'pending') AS pending,
 				 (SELECT COALESCE(SUM(lessons),0) FROM purchases p WHERE p.student_id = s.id AND p.status != 'cancelled') AS bought,
 				 (SELECT COUNT(*) FROM lessons x WHERE x.student_id = s.id AND x.status != 'cancelled' AND (x.date < l.date OR (x.date = l.date AND x.time <= l.time))) AS used,

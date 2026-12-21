@@ -56,6 +56,8 @@
 	<p class="mut">Os pacotes ainda não foram cadastrados.</p>
 {/each}
 
+{#if p.rules}<div class="card rules"><b>Combinados</b><p>{p.rules}</p></div>{/if}
+
 <p class="mut">Pagamento por Pix direto para {p.name.split(' ')[0]}{p.cash ? ', ou na hora da aula' : ''}. Sem taxa para você.</p>
 
 <div class="card">
