@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { parseCents } from '#lib/money.ts';
 import { getDB, id } from '#lib/server/db.ts';
 import { isDate } from '#lib/dates.ts';
 import { holdExpiry, now, requireInstructor } from '#lib/server/repo.ts';
@@ -78,7 +79,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const kind = String(f.get('tipo') ?? '');
 		const date = String(f.get('data') ?? '');
-		const amount = Math.round(Number(String(f.get('valor') ?? '').replace(/\./g, '').replace(',', '.')) * 100);
+		const amount = parseCents(String(f.get('valor') ?? '')) ?? NaN;
 		if (!KINDS.includes(kind) || !isDate(date) || !(amount >= 1 && amount <= 100_000_00))
 			return fail(400, { section: 'gasto', error: 'Confira o tipo, a data e o valor.' });
 		const desc = String(f.get('descricao') ?? '').trim().slice(0, 80);

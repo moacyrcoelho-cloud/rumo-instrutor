@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { centsText, fixMoney } from '#lib/money.ts';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { WEEKDAYS_LONG } from '#lib/dates.ts';
@@ -56,7 +57,16 @@
 	let dur = $state(data.inst.lesson_minutes || 50);
 	// svelte-ignore state_referenced_locally
 	let gap = $state(data.inst.gap_minutes ?? 10);
-	const DUR_OPTIONS = $derived([...new Set([30, 40, 45, 50, 60, 80, 90, 100, 120, dur])].sort((a, b) => a - b));
+	let otherDur = $state(false);
+	function pickDur(v: number) {
+		otherDur = v === 0;
+		if (v) dur = v;
+	}
+	function typeDur(v: string) {
+		const n = Math.round(Number(v));
+		if (n >= 20 && n <= 180) dur = n;
+	}
+	const DUR_OPTIONS = $derived([...new Set([30, 40, 45, 50, 60, 80, 90, 100, 120, ...(otherDur ? [] : [dur])])].sort((a, b) => a - b));
 	const GAP_OPTIONS = $derived([...new Set([0, 5, 10, 15, 20, 30, gap])].sort((a, b) => a - b));
 	const PERIODS = ['Manhã', 'Tarde', 'Noite'];
 	let periods = $state([
@@ -104,7 +114,7 @@
 		}
 	}
 	const msg = (s: string) => (form?.section === s ? form : null);
-	const price = (c: number) => (c / 100).toFixed(2).replace('.', ',');
+	const price = centsText;
 </script>
 
 <svelte:head><title>Meu link · Rumo Instrutor</title></svelte:head>
@@ -191,6 +201,7 @@
 	</form>
 
 	<h2 id="pacotes">Pacotes e preços</h2>
+	<p class="mut" style="margin-top:0">Não precisa escrever a duração: o aluno já vê "aulas de {dur} minutos" em cada pacote, conforme a duração que você escolheu nos horários.</p>
 	{#if msg('pacotes')?.error}<p class="err">{msg('pacotes')?.error}</p>{/if}
 	{#if msg('pacotes')?.ok}<p class="okmsg">{msg('pacotes')?.ok}</p>{/if}
 	{#each data.packages as p (p.id)}
@@ -200,9 +211,9 @@
 			<div class="g">
 				<div><label for="n{p.id}">Nome</label><input id="n{p.id}" name="nome" type="text" value={p.name} /></div>
 				<div><label for="a{p.id}">Aulas</label><input id="a{p.id}" name="aulas" type="number" min="1" max="100" value={p.lessons} /></div>
-				<div><label for="p{p.id}">Preço (R$)</label><input id="p{p.id}" name="preco" type="text" inputmode="decimal" value={price(p.price_cents)} /></div>
+				<div><label for="p{p.id}">Preço (R$)</label><input id="p{p.id}" name="preco" type="text" inputmode="decimal" value={price(p.price_cents)} onblur={fixMoney} /></div>
 			</div>
-			<label for="d{p.id}">Descrição</label><input id="d{p.id}" name="descricao" type="text" value={p.description} />
+			<label for="d{p.id}">Observação (opcional)</label><input id="d{p.id}" name="descricao" type="text" value={p.description} placeholder="Ex.: inclui aula de baliza" />
 			<div class="row start" style="margin-top:8px"><button class="sm">Salvar</button>{#if p.active}<button class="sm" name="remover" value="1">Esconder</button>{/if}</div>
 		</form>
 	{/each}
@@ -212,9 +223,9 @@
 			<div class="g">
 				<div><label for="nn">Nome</label><input id="nn" name="nome" type="text" placeholder="Ex.: Pacote 8 aulas" required /></div>
 				<div><label for="na">Aulas</label><input id="na" name="aulas" type="number" min="1" max="100" required /></div>
-				<div><label for="np">Preço (R$)</label><input id="np" name="preco" type="text" inputmode="decimal" required /></div>
+				<div><label for="np">Preço (R$)</label><input id="np" name="preco" type="text" inputmode="decimal" placeholder="90,00" required onblur={fixMoney} /></div>
 			</div>
-			<label for="nd">Descrição</label><input id="nd" name="descricao" type="text" />
+			<label for="nd">Observação (opcional)</label><input id="nd" name="descricao" type="text" placeholder="Ex.: inclui aula de baliza" />
 			<button class="btn block">Adicionar</button>
 		</form>
 	</details>
@@ -224,9 +235,16 @@
 		<div class="two">
 			<div>
 				<label for="duracao">Duração da aula</label>
-				<select id="duracao" name="duracao" bind:value={dur}>
+				<input type="hidden" name="duracao" value={dur} />
+				<select id="duracao" value={otherDur ? 0 : dur} onchange={(e) => pickDur(Number(e.currentTarget.value))}>
 					{#each DUR_OPTIONS as m (m)}<option value={m}>{m} min</option>{/each}
+					<option value={0}>Outro tempo…</option>
 				</select>
+				{#if otherDur}
+					<label for="duracao_outra" style="margin-top:8px">Quantos minutos?</label>
+					<input id="duracao_outra" type="number" inputmode="numeric" min="20" max="180" step="5" value={dur} oninput={(e) => typeDur(e.currentTarget.value)} />
+					<p class="mut" style="margin:4px 0 0">De 20 a 180 minutos.</p>
+				{/if}
 			</div>
 			<div>
 				<label for="intervalo">Intervalo entre aulas</label>

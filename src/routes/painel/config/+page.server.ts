@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { parseCents } from '#lib/money.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import { getDB, id, type Package } from '#lib/server/db.ts';
 import { RESERVED_SLUGS, requireInstructor, scheduleOf } from '#lib/server/repo.ts';
@@ -72,7 +73,7 @@ export const actions: Actions = {
 			const count = await db.prepare('SELECT COUNT(*) AS n FROM packages WHERE instructor_id = ?').bind(inst.id).first<{ n: number }>();
 			if (!count?.n) {
 				const defaults = [
-					['Aula avulsa', '50 minutos', 1, 9000],
+					['Aula avulsa', '', 1, 9000],
 					['Pacote 5 aulas', '', 5, 42000],
 					['Pacote 10 aulas', '', 10, 80000]
 				] as const;
@@ -144,7 +145,7 @@ export const actions: Actions = {
 		const pid = String(f.get('id') ?? '');
 		const name = String(f.get('nome') ?? '').trim().slice(0, 60);
 		const lessons = Math.round(Number(f.get('aulas')));
-		const price = Math.round(Number(String(f.get('preco') ?? '').replace(/\./g, '').replace(',', '.')) * 100);
+		const price = parseCents(String(f.get('preco') ?? '')) ?? NaN;
 		if (f.get('remover')) {
 			await db.prepare('UPDATE packages SET active = 0 WHERE id = ? AND instructor_id = ?').bind(pid, inst.id).run();
 			return { section: 'pacotes', ok: 'Pacote escondido da sua página.' };
