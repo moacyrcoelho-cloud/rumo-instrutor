@@ -1,7 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { getDB, id, parseJSON, studentBalance, token, type Lesson, type Package, type Purchase, type Student } from '#lib/server/db.ts';
 import { activePackages, bookLesson, now, requireInstructor, SlotTakenError } from '#lib/server/repo.ts';
-import { addDays, isDate, isTime, weekStart } from '#lib/dates.ts';
+import { addDays, fmtDay, isDate, isTime, weekday, weekStart, WEEKDAYS_LONG } from '#lib/dates.ts';
 import { MAX_LEVEL, readiness, SKILLS, weakSkills } from '#lib/skills.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
 import { lessonActions } from '../../actions';
@@ -20,10 +20,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const s = await getStudent(inst.id, params.id);
 	const n = now(inst);
 	const [lessons, purchases] = await db.batch([
-		db.prepare(`SELECT id, date, time, status, note FROM lessons WHERE student_id = ? AND status != 'cancelled' ORDER BY date DESC, time DESC`).bind(s.id),
+		db.prepare(`SELECT id, date, time, status, note, confirmed_at FROM lessons WHERE student_id = ? AND status != 'cancelled' ORDER BY date DESC, time DESC`).bind(s.id),
 		db.prepare('SELECT * FROM purchases WHERE student_id = ? ORDER BY created_at DESC').bind(s.id)
 	]);
-	const L = lessons.results as Pick<Lesson, 'id' | 'date' | 'time' | 'status' | 'note'>[];
+	const L = lessons.results as (Pick<Lesson, 'id' | 'date' | 'time' | 'status' | 'note'> & { confirmed_at: string | null })[];
 	const levels = parseJSON<Record<string, number>>(s.skills, {});
 	const past = (l: { date: string; time: string }) => l.date < n.date || (l.date === n.date && l.time <= n.time);
 	const ws = weekStart(n.date);
@@ -40,7 +40,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		maxLevel: MAX_LEVEL,
 		readiness: readiness(levels),
 		weak: weakSkills(levels),
-		lessons: L.map((l) => ({ ...l, past: past(l) })),
+		lessons: L.map((l) => ({ ...l, confirmed: !!l.confirmed_at, past: past(l) })),
+		unconfirmed: L.filter((l) => past(l) && l.status !== 'missed' && !l.confirmed_at).length,
 		purchases: (purchases.results as Purchase[]).map((p) => ({ id: p.id, token: p.token, name: p.package_name, lessons: p.lessons, price_cents: p.price_cents, status: p.status, created_at: p.created_at })),
 		balance: await studentBalance(db, s.id),
 		week,
@@ -113,20 +114,41 @@ export const actions: Actions = {
 		if (!isDate(date) || !isTime(time)) return fail(400, { error: 'Escolha data e hora.' });
 		if (date < addDays(now(inst).date, -60)) return fail(400, { error: 'Data muito antiga.' });
 		const dur = inst.lesson_minutes || 50;
-		const clash = (
-			await getDB()
-				.prepare(`SELECT time FROM lessons WHERE instructor_id = ? AND date = ? AND status IN ('scheduled','done') ORDER BY time`)
-				.bind(inst.id, date)
-				.all<{ time: string }>()
-		).results.find((l) => overlaps(l.time, time, dur));
-		if (clash) return fail(409, { error: `Você já tem aula às ${clash.time} nesse dia, e ela vai até as ${endTime(clash.time, dur)}.` });
-		try {
-			await bookLesson(getDB(), inst, s.id, date, time);
-		} catch (e) {
-			if (e instanceof SlotTakenError) return fail(409, { error: 'Você já tem aula nesse horário.' });
-			throw e;
+		const db = getDB();
+		// Horário fixo: repete a aula no mesmo dia da semana e hora pelas próximas semanas.
+		const weeks = [1, 4, 8, 12].includes(Number(f.get('semanas'))) ? Number(f.get('semanas')) : 1;
+		const dates = Array.from({ length: weeks }, (_, i) => addDays(date, 7 * i));
+		const [taken, blocks] = await db.batch<{ date: string; time: string }>([
+			db.prepare(`SELECT date, time FROM lessons WHERE instructor_id = ? AND date BETWEEN ? AND ? AND status IN ('scheduled','done')`).bind(inst.id, date, dates[dates.length - 1]),
+			db.prepare('SELECT date, time FROM blocks WHERE instructor_id = ? AND date BETWEEN ? AND ?').bind(inst.id, date, dates[dates.length - 1])
+		]);
+		const clashOn = (d: string) => taken.results.find((l) => l.date === d && overlaps(l.time, time, dur));
+		const first = clashOn(date);
+		if (first) return fail(409, { error: `Você já tem aula às ${first.time} nesse dia, e ela vai até as ${endTime(first.time, dur)}.` });
+		let booked = 0;
+		const skipped: string[] = [];
+		for (const d of dates) {
+			// Nas semanas seguintes, pula dia bloqueado ou com outra aula no horário. A primeira data é escolha direta do instrutor.
+			const blocked = d !== date && blocks.results.some((x) => x.date === d && (x.time === '*' || x.time === time));
+			if (blocked || clashOn(d)) {
+				skipped.push(fmtDay(d));
+				continue;
+			}
+			try {
+				await bookLesson(db, inst, s.id, d, time);
+				booked++;
+			} catch (e) {
+				if (!(e instanceof SlotTakenError)) throw e;
+				if (d === date) return fail(409, { error: 'Você já tem aula nesse horário.' });
+				skipped.push(fmtDay(d));
+			}
 		}
-		return { ok: 'Aula marcada.' };
+		if (weeks === 1) return { ok: 'Aula marcada.' };
+		const wd = weekday(date);
+		const every = `${wd === 0 || wd === 6 ? 'todo' : 'toda'} ${WEEKDAYS_LONG[wd]} às ${time}`;
+		return {
+			ok: `${booked} ${booked === 1 ? 'aula marcada' : 'aulas marcadas'}, ${every}.${skipped.length ? ` Não marquei ${skipped.join(', ')}, porque o horário está ocupado ou bloqueado.` : ''}`
+		};
 	},
 	vender: async ({ request, locals, params }) => {
 		const inst = requireInstructor(locals);

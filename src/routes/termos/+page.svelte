@@ -36,8 +36,8 @@
 
 	<h2>6. Planos e preço para o instrutor</h2>
 	<ul>
-		<li>Grátis para sempre com até 3 alunos ativos. Aluno ativo é quem teve ou tem aula marcada nos últimos 30 dias.</li>
-		<li>A partir do 4º aluno ativo, R$ 29 por mês.</li>
+		<li>Grátis para sempre com até 6 alunos ativos. Aluno ativo é quem teve ou tem aula marcada nos últimos 30 dias.</li>
+		<li>A partir do 7º aluno ativo, R$ 29 por mês.</li>
 		<li>Instrutor que ainda está se credenciando no Detran usa grátis, sem limite de alunos, durante o credenciamento.</li>
 		<li>Não há fidelidade nem multa: você pode parar de pagar quando quiser e voltar ao plano grátis.</li>
 		<li>Vamos avisar com pelo menos 30 dias de antecedência antes de começar qualquer cobrança ou mudar o preço.</li>

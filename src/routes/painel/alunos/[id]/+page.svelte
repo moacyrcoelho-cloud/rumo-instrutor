@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { closeOnSave } from '#lib/forms.ts';
 	import { brl, fmtDay, saldoText } from '#lib/dates.ts';
-	import { chargeText, reportText, studentLinkText, weeklyText } from '#lib/messages.ts';
+	import { chargeText, confirmText, rateText, reportText, studentLinkText, weeklyText } from '#lib/messages.ts';
 	import { fmtPhone, waLink } from '#lib/whatsapp.ts';
 	import type { PageProps } from './$types';
 
@@ -40,6 +40,7 @@
 		<a class="sm wa" target="_blank" rel="noopener" href={weekly}>Resumo da semana para {s.guardian_name ? s.guardian_name.split(' ')[0] : 'o responsável'}</a>
 	{/if}
 	<a class="sm" target="_blank" rel="noopener" href={waLink(s.phone, studentLinkText(s.name, data.name, s.link))}>Mandar link do aluno</a>
+	<a class="sm" target="_blank" rel="noopener" href={waLink(s.phone, rateText(s.name, data.name))}>Pedir avaliação no CNH do Brasil</a>
 </div>
 {#if !s.guardian_phone}<p class="mut" style="margin-top:6px">Cadastre o WhatsApp do responsável em "Dados do aluno" para mandar o resumo semanal.</p>{/if}
 
@@ -65,12 +66,25 @@
 	<form method="POST" action="?/marcar" use:enhance={closeOnSave} class="row start">
 		<div><label for="data">Data</label><input id="data" name="data" type="date" min={data.today} required /></div>
 		<div><label for="hora">Hora</label><input id="hora" name="hora" type="time" step="900" required /></div>
+		<div>
+			<label for="semanas">Repetir</label>
+			<select id="semanas" name="semanas">
+				<option value="1">Só esta aula</option>
+				<option value="4">Toda semana, 4 semanas</option>
+				<option value="8">Toda semana, 8 semanas</option>
+				<option value="12">Toda semana, 12 semanas</option>
+			</select>
+		</div>
 		<button class="btn" style="align-self:flex-end">Marcar</button>
 	</form>
+	<p class="mut" style="margin-top:6px">Para horário fixo, escolha a primeira aula e por quantas semanas repetir. O app pula as datas em que o horário já está ocupado ou bloqueado.</p>
 </details>
+{#if data.unconfirmed}
+	<p class="mut">{data.unconfirmed} {data.unconfirmed === 1 ? 'aula feita ainda não foi confirmada' : 'aulas feitas ainda não foram confirmadas'} pelo aluno. <a href={waLink(s.phone, confirmText(s.name, data.name, s.link))} target="_blank" rel="noopener">Pedir confirmação no WhatsApp</a></p>
+{/if}
 {#each data.lessons as l (l.id)}
 	<div class="card">
-		<div class="row"><span><b>{fmtDay(l.date)}</b> às {l.time} {#if l.status === 'missed'}<span class="tag off">faltou</span>{:else if l.past}<span class="tag ok">feita</span>{/if}</span>
+		<div class="row"><span><b>{fmtDay(l.date)}</b> às {l.time} {#if l.status === 'missed'}<span class="tag off">faltou</span>{:else if l.past}<span class="tag ok">{l.confirmed ? 'feita, aluno confirmou' : 'feita'}</span>{/if}</span>
 		<div class="row start">
 			{#if l.past}
 				<form method="POST" action="?/faltou" use:enhance><input type="hidden" name="aula" value={l.id} /><button class="sm">{l.status === 'missed' ? 'Desfazer falta' : 'Faltou'}</button></form>

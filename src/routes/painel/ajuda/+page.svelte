@@ -46,6 +46,7 @@
 				'Na aba "Agenda" ou "Hoje", toque em "Desmarcar" na aula. Depois use o botão para avisar o aluno no WhatsApp.',
 				'A aula desmarcada volta para o saldo do aluno.',
 				'Para marcar uma aula por um aluno, abra a ficha dele na aba "Alunos" e use "Marcar aula".',
+				'Para horário fixo, escolha em "Repetir" por quantas semanas a aula se repete. O app pula as datas ocupadas ou bloqueadas e avisa quais foram.',
 				'O aluno consegue desmarcar sozinho, pelo link dele, até 24 horas antes da aula.'
 			]
 		},
@@ -63,6 +64,15 @@
 				'Na aula, toque em "Faltou". A aula conta como dada.',
 				'Para impedir novos agendamentos, abra a ficha do aluno e toque em "Bloquear aluno".',
 				'Escreva as suas regras em "Combinados com o aluno", no perfil. Elas aparecem para o aluno antes de agendar.'
+			]
+		},
+		{
+			t: 'Aluno confirma a aula e avalia você',
+			s: [
+				'Depois de cada aula, o aluno vê no link dele o botão "Confirmar que fiz esta aula".',
+				'Na ficha do aluno, a aula aparece como "feita, aluno confirmou". Isso evita discussão sobre aula dada.',
+				'Se houver aula sem confirmação, a ficha mostra um atalho para pedir a confirmação no WhatsApp.',
+				'Use "Pedir avaliação no CNH do Brasil" para pedir que o aluno dê uma nota a você no app do governo, onde novos alunos procuram instrutor.'
 			]
 		},
 		{
