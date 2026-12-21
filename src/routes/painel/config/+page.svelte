@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { centsText, fixMoney } from '#lib/money.ts';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { WEEKDAYS_LONG } from '#lib/dates.ts';
@@ -104,7 +105,7 @@
 		}
 	}
 	const msg = (s: string) => (form?.section === s ? form : null);
-	const price = (c: number) => (c / 100).toFixed(2).replace('.', ',');
+	const price = centsText;
 </script>
 
 <svelte:head><title>Meu link · Rumo Instrutor</title></svelte:head>
@@ -200,7 +201,7 @@
 			<div class="g">
 				<div><label for="n{p.id}">Nome</label><input id="n{p.id}" name="nome" type="text" value={p.name} /></div>
 				<div><label for="a{p.id}">Aulas</label><input id="a{p.id}" name="aulas" type="number" min="1" max="100" value={p.lessons} /></div>
-				<div><label for="p{p.id}">Preço (R$)</label><input id="p{p.id}" name="preco" type="text" inputmode="decimal" value={price(p.price_cents)} /></div>
+				<div><label for="p{p.id}">Preço (R$)</label><input id="p{p.id}" name="preco" type="text" inputmode="decimal" value={price(p.price_cents)} onblur={fixMoney} /></div>
 			</div>
 			<label for="d{p.id}">Descrição</label><input id="d{p.id}" name="descricao" type="text" value={p.description} />
 			<div class="row start" style="margin-top:8px"><button class="sm">Salvar</button>{#if p.active}<button class="sm" name="remover" value="1">Esconder</button>{/if}</div>
@@ -212,7 +213,7 @@
 			<div class="g">
 				<div><label for="nn">Nome</label><input id="nn" name="nome" type="text" placeholder="Ex.: Pacote 8 aulas" required /></div>
 				<div><label for="na">Aulas</label><input id="na" name="aulas" type="number" min="1" max="100" required /></div>
-				<div><label for="np">Preço (R$)</label><input id="np" name="preco" type="text" inputmode="decimal" required /></div>
+				<div><label for="np">Preço (R$)</label><input id="np" name="preco" type="text" inputmode="decimal" placeholder="90,00" required onblur={fixMoney} /></div>
 			</div>
 			<label for="nd">Descrição</label><input id="nd" name="descricao" type="text" />
 			<button class="btn block">Adicionar</button>

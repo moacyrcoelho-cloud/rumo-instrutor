@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fixMoney } from '#lib/money.ts';
 	import { enhance } from '$app/forms';
 	import { brl, fmtDay } from '#lib/dates.ts';
 	import { chargeText } from '#lib/messages.ts';
@@ -69,7 +70,7 @@
 		<label for="tipo">Tipo</label>
 		<select id="tipo" name="tipo" required>{#each KINDS as k (k)}<option>{k}</option>{/each}</select>
 		<div class="row" style="flex-wrap:nowrap;align-items:flex-end">
-			<div style="flex:1"><label for="valor">Valor (R$)</label><input id="valor" name="valor" type="text" inputmode="decimal" placeholder="150,00" required /></div>
+			<div style="flex:1"><label for="valor">Valor (R$)</label><input id="valor" name="valor" type="text" inputmode="decimal" placeholder="150,00" required onblur={fixMoney} /></div>
 			<div style="flex:1"><label for="gdata">Data</label><input id="gdata" name="data" type="date" value={data.today} required /></div>
 		</div>
 		<label for="gdesc">Detalhe (opcional)</label><input id="gdesc" name="descricao" type="text" maxlength="80" placeholder="Ex.: tanque cheio" />
