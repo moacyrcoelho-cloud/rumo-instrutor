@@ -52,8 +52,8 @@ Sem `RESEND_API_KEY`, o código de acesso aparece no terminal e na tela (só em 
    Pelo painel da Cloudflare, dá para ligar o repositório do GitHub (Workers & Pages > Criar > Importar repositório) com o comando de deploy `npx cf deploy`.
 3. No painel do Worker, em Configurações > Variáveis e segredos, adicione:
    - `RESEND_API_KEY` (segredo).
-   - `EMAIL_FROM` depois de verificar o domínio no Resend, por exemplo `Rumo Instrutor <acesso@rumoinstrutor.com.br>`.
-     Antes disso, o padrão `onboarding@resend.dev` só entrega para o e-mail da conta Resend.
+   - `EMAIL_FROM` (opcional): o padrão é `Rumo Instrutor <acesso@rumoinstrutor.com.br>`, domínio verificado no Resend.
+   - `EMAIL_REPLY_TO` (opcional): o padrão é `contato@rumoinstrutor.com.br` (encaminhado pela Cloudflare Email Routing).
 5. Aponte o domínio `rumoinstrutor.com.br` para o Worker (Workers & Pages > seu Worker > Domínios).
 
 ## Próximos passos

@@ -1,4 +1,4 @@
-import { EMAIL_FROM, RESEND_API_KEY } from '$app/env/private';
+import { EMAIL_FROM, EMAIL_REPLY_TO, RESEND_API_KEY } from '$app/env/private';
 
 /** Envia o código de acesso. Sem chave do Resend, só registra no log. */
 export async function sendLoginCode(to: string, code: string): Promise<boolean> {
@@ -11,6 +11,7 @@ export async function sendLoginCode(to: string, code: string): Promise<boolean> 
 		headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
 		body: JSON.stringify({
 			from: EMAIL_FROM,
+			reply_to: EMAIL_REPLY_TO,
 			to,
 			subject: `Seu código do Rumo Instrutor: ${code}`,
 			text: `Seu código de acesso é ${code}. Ele vale por 15 minutos.\n\nSe não foi você, ignore este e-mail.`
@@ -33,7 +34,7 @@ export async function notifyInstructor(to: string, subject: string, text: string
 		const res = await fetch('https://api.resend.com/emails', {
 			method: 'POST',
 			headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-			body: JSON.stringify({ from: EMAIL_FROM, to, subject, text })
+			body: JSON.stringify({ from: EMAIL_FROM, reply_to: EMAIL_REPLY_TO, to, subject, text })
 		});
 		if (!res.ok) console.log(`[rumo] aviso não enviado (${res.status})`);
 	} catch (e) {
