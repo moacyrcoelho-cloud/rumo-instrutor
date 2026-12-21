@@ -11,6 +11,23 @@
 		{ href: '/painel/financeiro', label: 'Pagamentos', icon: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5z' },
 		{ href: '/painel/config', label: 'Meu link', icon: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1' }
 	];
+	// Aviso flutuante: o resultado de qualquer "salvar" aparece na tela onde o instrutor está,
+	// sem precisar rolar até o topo da página.
+	let toast = $state<{ text: string; bad: boolean } | null>(null);
+	let toastTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		const f = page.form as { ok?: unknown; error?: unknown; warn?: unknown } | null;
+		const bad = typeof f?.error === 'string' ? f.error : typeof f?.warn === 'string' ? f.warn : '';
+		const good = typeof f?.ok === 'string' ? f.ok : '';
+		clearTimeout(toastTimer);
+		if (!bad && !good) {
+			toast = null;
+			return;
+		}
+		toast = { text: bad || good, bad: !!bad };
+		toastTimer = setTimeout(() => (toast = null), bad ? 7000 : 4000);
+	});
+
 	const current = (href: string) =>
 		href === '/painel' ? page.url.pathname === '/painel' : page.url.pathname.startsWith(href);
 </script>
@@ -38,6 +55,12 @@
 	{@render children()}
 </main>
 
+{#if toast}
+	<button type="button" class="toast" class:bad={toast.bad} onclick={() => (toast = null)} aria-label="Fechar aviso">
+		<span aria-hidden="true">{toast.bad ? '!' : '✓'}</span>{toast.text}
+	</button>
+{/if}
+
 <nav class="tabs" aria-label="Painel">
 	{#each tabs as t (t.href)}
 		<a href={t.href} aria-current={current(t.href) ? 'page' : undefined}>
@@ -54,6 +77,11 @@
 	.help[aria-current='page'] { border-color: var(--y); }
 	.trial { padding-block: 6px; font-size: 13px; }
 	.over { background: var(--y); color: #16181b; border-radius: 0 0 10px 10px; font-weight: 600; }
+	.toast { position: fixed; left: 50%; translate: -50% 0; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(92vw, 680px); padding: 12px 16px; border: 0; border-radius: 12px; background: #0f5e33; color: #fff; font: inherit; font-weight: 700; text-align: start; box-shadow: 0 6px 24px rgb(0 0 0 / 0.28); cursor: pointer; animation: toast-in 0.18s ease-out; }
+	.toast.bad { background: #8a3410; }
+	.toast span { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 99px; background: rgb(255 255 255 / 0.22); font-size: 14px; }
+	@keyframes toast-in { from { opacity: 0; translate: -50% 10px; } }
+	@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 	.tabs { position: fixed; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
 	.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 10px; min-height: 56px; font-size: 12px; color: var(--mut); text-decoration: none; }
 	.tabs a[aria-current='page'] { color: var(--ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--y); }
