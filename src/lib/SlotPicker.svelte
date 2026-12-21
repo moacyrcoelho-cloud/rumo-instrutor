@@ -83,11 +83,12 @@
 </div>
 
 <h3>Horários livres em {fmtDay(day)}</h3>
-<div class="slots" role="group" aria-label="Horários">
-	{#each slots as t (t)}
+<div class="slots pick" role="group" aria-label="Horários">
+	<!-- A chave inclui o dia: ao trocar de dia os botões são recriados, e nada fica marcado do dia anterior. -->
+	{#each slots as t (`${day} ${t}`)}
 		{@const on = selected.includes(`${day} ${t}`)}
 		{@const no = !on && (full || clash(day, t))}
-		<label class:off={no}>
+		<label class:off={no} class:on>
 			<input type="checkbox" value="{day} {t}" checked={on} disabled={no} onchange={() => toggle(day, t)} /><span>{t}<small>até {endTime(t, dur)}</small></span>
 		</label>
 	{/each}
