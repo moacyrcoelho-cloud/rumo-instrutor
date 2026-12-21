@@ -19,3 +19,13 @@ export function fixMoney(e: Event) {
 	const c = parseCents(el.value);
 	if (c !== null) el.value = centsText(c);
 }
+
+/** Nome que o site dá ao pacote quando o instrutor não escreve um: "Aula avulsa", "Pacote 12 aulas". */
+export function packageName(lessons: number): string {
+	return lessons === 1 ? 'Aula avulsa' : `Pacote ${lessons} aulas`;
+}
+
+/** Diz se o nome é um dos automáticos (ou está vazio), para poder acompanhar a mudança no número de aulas. */
+export function isAutoPackageName(name: string): boolean {
+	return /^\s*(|aula avulsa|pacote \d+ aulas?)\s*$/i.test(name);
+}
