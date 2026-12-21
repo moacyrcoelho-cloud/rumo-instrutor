@@ -18,7 +18,8 @@
 <header class="topbar">
 	<div class="wrap">
 		<Logo href="/painel" />
-		<span style="margin-inline-start:auto;color:#cfd2d6;font-size:14px">{data.me.name || data.me.email}</span>
+		<span class="who">{data.me.name || data.me.email}</span>
+		<a class="sm help" href="/painel/ajuda" aria-current={page.url.pathname === '/painel/ajuda' ? 'page' : undefined}>Ajuda</a>
 		<form method="POST" action="/sair"><button class="sm" style="background:transparent;color:#cfd2d6;border-color:#3a3f45">Sair</button></form>
 	</div>
 </header>
@@ -48,6 +49,9 @@
 </nav>
 
 <style>
+	.who { margin-inline-start: auto; color: #cfd2d6; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.help { background: transparent; color: #fff; border-color: #3a3f45; text-decoration: none; flex: none; }
+	.help[aria-current='page'] { border-color: var(--y); }
 	.trial { padding-block: 6px; font-size: 13px; }
 	.over { background: var(--y); color: #16181b; border-radius: 0 0 10px 10px; font-weight: 600; }
 	.tabs { position: fixed; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
