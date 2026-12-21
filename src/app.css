@@ -66,7 +66,8 @@ textarea { min-height: 80px; }
 .slots label { margin: 0; }
 .slots input { position: absolute; opacity: 0; pointer-events: none; }
 .slots span { display: flex; align-items: center; justify-content: center; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; font-weight: 600; }
-.slots input:checked + span { background: var(--y); color: #16181b; border-color: var(--y); }
+/* Onde o componente marca a classe "on", ela manda (não depende do estado interno do checkbox). */
+.slots:not(.pick) input:checked + span, .slots.pick label.on span { background: var(--y); color: #16181b; border-color: var(--y); }
 .slots input:focus-visible + span { outline: 3px solid var(--asf); outline-offset: 2px; }
 .topbar { background: var(--asf); color: #f4f1e8; border-bottom: 6px solid var(--y); }
 .topbar .wrap { display: flex; align-items: center; gap: 12px; padding-block: 12px; }
