@@ -3,6 +3,8 @@ import { getDB, parseJSON, studentBalance, type Instructor, type Lesson, type St
 import { availability, bookLessons, cancelLesson, chosenLessons, SlotTakenError } from '#lib/server/repo.ts';
 import { bookableDays } from '#lib/slots.ts';
 import { readiness, SKILLS } from '#lib/skills.ts';
+import { fmtDay } from '#lib/dates.ts';
+import { notifyInstructor } from '#lib/server/email.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Aluno pode desmarcar até 24 horas antes. */
@@ -36,7 +38,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	const days = balance.paidLeft > 0 && !s.blocked ? bookableDays(a.schedule, a.taken, a.blocks, a.now, a.dur) : [];
 	const isPast = (l: { date: string; time: string }) => l.date < a.now.date || (l.date === a.now.date && l.time <= a.now.time);
 	return {
-		student: { name: s.name, has_ladv: !!s.has_ladv, blocked: !!s.blocked },
+		student: { name: s.name, has_ladv: !!s.has_ladv, blocked: !!s.blocked, pickup: s.pickup ?? '' },
 		instructor: { name: inst.name, slug: inst.slug, phone: inst.phone, lessonMin: inst.lesson_minutes || 50 },
 		upcoming: lessons.filter((l) => !isPast(l)).map((l) => ({ ...l, cancellable: canCancel(l, a.now) })),
 		past: lessons.filter(isPast),
@@ -48,7 +50,7 @@ export const load: PageServerLoad = async ({ params }) => {
 };
 
 export const actions: Actions = {
-	marcar: async ({ request, params }) => {
+	marcar: async ({ request, params, url }) => {
 		const { db, s, inst } = await ctx(params.token);
 		const f = await request.formData();
 		if (s.blocked) return fail(403, { error: `Para marcar aulas, fale com ${inst.name.split(' ')[0]} pelo WhatsApp.` });
@@ -65,10 +67,21 @@ export const actions: Actions = {
 			if (e instanceof SlotTakenError) return fail(409, { error: 'Um dos horários acabou de ser ocupado. Escolha outro.' });
 			throw e;
 		}
+		await notifyInstructor(
+			inst.email,
+			`Aula marcada: ${s.name}`,
+			`${s.name} marcou pela página do aluno:\n\n${picked.list.map((l) => `${fmtDay(l.date)} às ${l.time}`).join('\n')}\n\nVeja no painel: ${url.origin}/painel/agenda`
+		);
 		const n = picked.list.length;
 		return { ok: n === 1 ? `Aula marcada para ${picked.list[0].date.split('-').reverse().slice(0, 2).join('/')} às ${picked.list[0].time}.` : `${n} aulas marcadas.` };
 	},
-	desmarcar: async ({ request, params }) => {
+	encontro: async ({ request, params }) => {
+		const { db, s } = await ctx(params.token);
+		const pickup = String((await request.formData()).get('encontro') ?? '').trim().slice(0, 160);
+		await db.prepare('UPDATE students SET pickup = ? WHERE id = ?').bind(pickup, s.id).run();
+		return { ok: pickup ? 'Ponto de encontro salvo.' : 'Ponto de encontro apagado.' };
+	},
+	desmarcar: async ({ request, params, url }) => {
 		const { db, s, inst } = await ctx(params.token);
 		const f = await request.formData();
 		const l = await db
@@ -80,6 +93,11 @@ export const actions: Actions = {
 		if (!canCancel(l, a.now))
 			return fail(400, { error: `Só dá para desmarcar com ${CANCEL_HOURS} horas de antecedência. Fale com seu instrutor.` });
 		await cancelLesson(db, inst, l);
+		await notifyInstructor(
+			inst.email,
+			`Aula desmarcada: ${s.name}`,
+			`${s.name} desmarcou a aula de ${fmtDay(l.date)} às ${l.time}. O horário voltou a ficar livre.\n\nVeja no painel: ${url.origin}/painel/agenda`
+		);
 		return { ok: 'Aula desmarcada. A aula volta para o seu saldo.' };
 	}
 };

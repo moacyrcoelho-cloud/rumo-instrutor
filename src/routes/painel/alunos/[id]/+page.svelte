@@ -24,6 +24,7 @@
 <h1 style="margin-top:12px">{s.name} {#if s.blocked}<span class="tag pend">bloqueado</span>{/if}</h1>
 <div class="mut">{fmtPhone(s.phone)} · {data.balance.booked} de {data.balance.bought} aulas pagas · {saldoText(data.balance.left)}{s.has_ladv ? ' · tem LADV' : ''}</div>
 {#if form?.ok}<p class="okmsg" role="status">{form.ok}</p>{/if}
+{#if form && 'notify' in form && form.notify}<p><a class="btn wa block" href={form.notify.href} target="_blank" rel="noopener">Avisar {form.notify.name} no WhatsApp</a></p>{/if}
 {#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
 
 <div class="card" style="margin-top:12px">

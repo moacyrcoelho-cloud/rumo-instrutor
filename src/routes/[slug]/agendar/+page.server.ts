@@ -2,7 +2,9 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { getDB, type Package } from '#lib/server/db.ts';
 import { availability, bookPackage, chosenLessons, hasOpenOrder, instructorBySlug, isBlocked, SlotTakenError, upsertStudent } from '#lib/server/repo.ts';
 import { bookableDays } from '#lib/slots.ts';
-import { cleanPhone } from '#lib/whatsapp.ts';
+import { cleanPhone, fmtPhone } from '#lib/whatsapp.ts';
+import { fmtDay } from '#lib/dates.ts';
+import { notifyInstructor } from '#lib/server/email.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, url }) => {
@@ -24,7 +26,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, params }) => {
+	default: async ({ request, params, url }) => {
 		const db = getDB();
 		const inst = await instructorBySlug(db, params.slug);
 		if (!inst) error(404, 'Página não encontrada');
@@ -80,6 +82,14 @@ export const actions: Actions = {
 				return fail(409, { ...values, error: 'Um dos horários acabou de ser ocupado. Escolha outro.' });
 			throw e;
 		}
+		const when = picked.list.map((l) => `${fmtDay(l.date)} às ${l.time}`).join('\n');
+		await notifyInstructor(
+			inst.email,
+			`Nova reserva: ${values.name}`,
+			`${values.name} (${fmtPhone(cleanPhone(values.phone) ?? '')}) reservou ${pkg.name} pela sua página.\n\n${when}\n\n` +
+				(values.pickup ? `Ponto de encontro: ${values.pickup}\n` : '') +
+				`Pagamento: ${values.method === 'cash' ? 'na aula (Pix ou dinheiro)' : 'Pix, a confirmar'}\n\nVeja no painel: ${url.origin}/painel`
+		);
 		redirect(303, `/${params.slug}/pagar/${t}`);
 	}
 };

@@ -16,6 +16,7 @@
 <div class="mut">{fmtDay(data.now.date)}</div>
 <h1>{hello}, {data.name.split(' ')[0]}</h1>
 {#if form?.ok}<p class="okmsg" role="status">{form.ok}</p>{/if}
+{#if form && 'notify' in form && form.notify}<p><a class="btn wa block" href={form.notify.href} target="_blank" rel="noopener">Avisar {form.notify.name} no WhatsApp</a></p>{/if}
 {#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
 
 {#if !data.setup.pix || !data.setup.hours || !data.setup.students}

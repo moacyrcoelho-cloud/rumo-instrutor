@@ -1,6 +1,8 @@
 import { error, fail } from '@sveltejs/kit';
 import { getDB, type Instructor } from '#lib/server/db.ts';
 import { claimOffer, now, type Offer } from '#lib/server/repo.ts';
+import { fmtDay } from '#lib/dates.ts';
+import { notifyInstructor } from '#lib/server/email.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 async function ctx(token: string) {
@@ -32,13 +34,18 @@ export const load: PageServerLoad = async ({ params, url }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ params, request }) => {
+	default: async ({ params, request, url }) => {
 		const { db, offer, inst } = await ctx(params.token);
 		const w = String((await request.formData()).get('w') ?? '');
 		const n = now(inst);
 		if (offer.date < n.date || (offer.date === n.date && offer.time <= n.time)) return fail(400, { result: 'expired' });
 		const r = await claimOffer(db, inst, offer, w);
 		if (r.result !== 'ok') return fail(409, { result: r.result });
+		await notifyInstructor(
+			inst.email,
+			`Vaga preenchida: ${r.student.name}`,
+			`${r.student.name} pegou a vaga de ${fmtDay(offer.date)} às ${offer.time} pela lista de espera.\n\nVeja no painel: ${url.origin}/painel/agenda`
+		);
 		return { result: 'ok', studentLink: r.student.isNew ? `/a/${r.student.token}` : null, payLink: r.payToken ? `/${inst.slug}/pagar/${r.payToken}` : null };
 	}
 };

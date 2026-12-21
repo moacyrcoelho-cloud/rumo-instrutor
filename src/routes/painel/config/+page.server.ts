@@ -8,6 +8,8 @@ import { parseTimes } from '#lib/slots.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
 import type { Actions, PageServerLoad } from './$types';
 
+/** Fuso de cada estado fora do horário de Brasília (o resto usa America/Sao_Paulo). */
+const TZ_BY_UF: Record<string, string> = { AC: 'America/Rio_Branco', AM: 'America/Manaus', RR: 'America/Boa_Vista', RO: 'America/Porto_Velho', MT: 'America/Cuiaba', MS: 'America/Campo_Grande' };
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 
 function intIn(v: FormDataEntryValue | null, min: number, max: number) {
@@ -55,7 +57,7 @@ export const actions: Actions = {
 		if (taken) return fail(400, { section: 'perfil', error: `O endereço "${slug}" já está em uso. Tente outro.` });
 		const first = !inst.slug;
 		await db
-			.prepare('UPDATE instructors SET name = ?, slug = ?, phone = ?, city = ?, state = ?, car = ?, bio = ?, rules = ?, plan = ?, credential = ?, since_year = ?, approved = ? WHERE id = ?')
+			.prepare('UPDATE instructors SET name = ?, slug = ?, phone = ?, city = ?, state = ?, car = ?, bio = ?, rules = ?, tz = ?, plan = ?, credential = ?, since_year = ?, approved = ? WHERE id = ?')
 			.bind(
 				name, slug, phone,
 				String(f.get('cidade') ?? '').trim().slice(0, 60),
@@ -63,6 +65,7 @@ export const actions: Actions = {
 				String(f.get('carro') ?? '').trim().slice(0, 80),
 				String(f.get('bio') ?? '').trim().slice(0, 500),
 				String(f.get('combinados') ?? '').trim().slice(0, 400),
+				UFS.includes(state) ? (TZ_BY_UF[state] ?? 'America/Sao_Paulo') : inst.tz,
 				f.get('aprendiz') === 'on' ? 'aprendiz' : inst.plan === 'aprendiz' ? 'trial' : inst.plan,
 				String(f.get('credencial') ?? '').trim().slice(0, 40),
 				intIn(f.get('desde'), 1960, new Date().getFullYear()),
