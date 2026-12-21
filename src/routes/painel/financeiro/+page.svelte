@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fixMoney } from '#lib/money.ts';
 	import { enhance } from '$app/forms';
+	import { closeOnSave } from '#lib/forms.ts';
 	import { brl, fmtDay } from '#lib/dates.ts';
 	import { chargeText } from '#lib/messages.ts';
 	import { waLink } from '#lib/whatsapp.ts';
@@ -66,7 +67,7 @@
 {#if form?.section === 'gasto' && form?.error}<p class="err" role="alert">{form.error}</p>{/if}
 <details>
 	<summary>Anotar gasto</summary>
-	<form method="POST" action="?/gasto" use:enhance class="card">
+	<form method="POST" action="?/gasto" use:enhance={closeOnSave} class="card">
 		<label for="tipo">Tipo</label>
 		<select id="tipo" name="tipo" required>{#each KINDS as k (k)}<option>{k}</option>{/each}</select>
 		<div class="row" style="flex-wrap:nowrap;align-items:flex-end">

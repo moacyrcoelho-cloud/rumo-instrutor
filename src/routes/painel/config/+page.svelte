@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { centsText, fixMoney, isAutoPackageName, packageName } from '#lib/money.ts';
 	import { enhance } from '$app/forms';
+	import { closeOnSave } from '#lib/forms.ts';
 	import { page } from '$app/state';
 	import { WEEKDAYS_LONG } from '#lib/dates.ts';
 	import { buildTimes, endTime } from '#lib/slots.ts';
@@ -233,7 +234,7 @@
 	{/each}
 	<details>
 		<summary>Novo pacote</summary>
-		<form class="card pk" method="POST" action="?/pacote" use:enhance>
+		<form class="card pk" method="POST" action="?/pacote" use:enhance={closeOnSave}>
 			<div class="g">
 				<div><label for="na">Aulas</label><input id="na" name="aulas" type="number" min="1" max="100" required oninput={syncName} /></div>
 				<div><label for="nn">Nome (o site preenche)</label><input id="nn" name="nome" type="text" placeholder="Digite o número de aulas" /></div>
