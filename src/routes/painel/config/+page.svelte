@@ -57,7 +57,16 @@
 	let dur = $state(data.inst.lesson_minutes || 50);
 	// svelte-ignore state_referenced_locally
 	let gap = $state(data.inst.gap_minutes ?? 10);
-	const DUR_OPTIONS = $derived([...new Set([30, 40, 45, 50, 60, 80, 90, 100, 120, dur])].sort((a, b) => a - b));
+	let otherDur = $state(false);
+	function pickDur(v: number) {
+		otherDur = v === 0;
+		if (v) dur = v;
+	}
+	function typeDur(v: string) {
+		const n = Math.round(Number(v));
+		if (n >= 20 && n <= 180) dur = n;
+	}
+	const DUR_OPTIONS = $derived([...new Set([30, 40, 45, 50, 60, 80, 90, 100, 120, ...(otherDur ? [] : [dur])])].sort((a, b) => a - b));
 	const GAP_OPTIONS = $derived([...new Set([0, 5, 10, 15, 20, 30, gap])].sort((a, b) => a - b));
 	const PERIODS = ['Manhã', 'Tarde', 'Noite'];
 	let periods = $state([
@@ -226,9 +235,16 @@
 		<div class="two">
 			<div>
 				<label for="duracao">Duração da aula</label>
-				<select id="duracao" name="duracao" bind:value={dur}>
+				<input type="hidden" name="duracao" value={dur} />
+				<select id="duracao" value={otherDur ? 0 : dur} onchange={(e) => pickDur(Number(e.currentTarget.value))}>
 					{#each DUR_OPTIONS as m (m)}<option value={m}>{m} min</option>{/each}
+					<option value={0}>Outro tempo…</option>
 				</select>
+				{#if otherDur}
+					<label for="duracao_outra" style="margin-top:8px">Quantos minutos?</label>
+					<input id="duracao_outra" type="number" inputmode="numeric" min="20" max="180" step="5" value={dur} oninput={(e) => typeDur(e.currentTarget.value)} />
+					<p class="mut" style="margin:4px 0 0">De 20 a 180 minutos.</p>
+				{/if}
 			</div>
 			<div>
 				<label for="intervalo">Intervalo entre aulas</label>
