@@ -84,14 +84,23 @@
 
 	{#if data.past.length}
 		<h2>Aulas feitas</h2>
-		<p class="mut">{data.past.filter((l) => l.status !== 'missed').length} aula(s) até agora.</p>
+		<p class="mut">{data.past.filter((l) => l.status !== 'missed').length} aula(s) até agora. Confirme cada aula feita, para o seu saldo ficar certo.</p>
 		{#each [...data.past].reverse() as l (l.id)}
 			<div class="card">
 				<b>{fmtDay(l.date)}</b> <span class="mut">às {l.time}</span>
-				{#if l.status === 'missed'}<span class="tag off">faltou</span>{/if}
+				{#if l.status === 'missed'}<span class="tag off">faltou</span>{:else if l.confirmed}<span class="tag ok">confirmada por você</span>{/if}
 				{#if l.note}<div>{l.note}</div>{/if}
+				{#if l.status !== 'missed' && !l.confirmed}
+					<form method="POST" action="?/confirmar" use:enhance={done} style="margin-top:8px">
+						<input type="hidden" name="aula" value={l.id} />
+						<button class="sm" disabled={busy}>Confirmar que fiz esta aula</button>
+					</form>
+				{/if}
 			</div>
 		{/each}
+	{/if}
+	{#if data.past.filter((l) => l.status !== 'missed').length >= 3}
+		<p class="card">Está gostando das aulas? Avalie {data.instructor.name.split(' ')[0]} no app CNH do Brasil. A sua nota ajuda outros alunos a escolher.</p>
 	{/if}
 </main>
 

@@ -5,8 +5,8 @@ página pública com preços e horários, agendamento pelo aluno sem instalar na
 Pix direto para o instrutor, lembretes e relatórios pelo WhatsApp, saldo de aulas,
 evolução do aluno, lista de espera para vagas canceladas e resumo semanal para os pais.
 
-Sem comissão. Grátis para sempre com até 3 alunos ativos (aluno com aula nos últimos
-30 dias ou marcada); a partir do 4º, R$ 29/mês. Quem ainda está se credenciando usa
+Sem comissão. Grátis para sempre com até 6 alunos ativos (aluno com aula nos últimos
+30 dias ou marcada); a partir do 7º, R$ 29/mês. Quem ainda está se credenciando usa
 grátis sem limite. A cobrança ainda não foi implementada: o painel só avisa.
 
 ## Como funciona

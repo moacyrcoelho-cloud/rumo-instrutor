@@ -26,7 +26,7 @@
 		<h1>Seus alunos marcam a aula e pagam no Pix, sem aquela troca de mensagens.</h1>
 		<p class="lead">Um link com seus preços e horários livres para mandar no WhatsApp. O aluno escolhe o horário e paga por Pix direto para você. O lembrete e a cobrança saem com o texto pronto: você só toca em enviar. Sem comissão por aula.</p>
 		<a class="btn" href="/entrar">Criar minha página grátis</a>
-		<p class="mut" style="margin-top:10px">Grátis para sempre com até 3 alunos ativos. A partir do 4º aluno, R$ 29 por mês. Sem cartão de crédito.</p>
+		<p class="mut" style="margin-top:10px">Grátis para sempre com até 6 alunos ativos. A partir do 7º aluno, R$ 29 por mês. Sem cartão de crédito.</p>
 		</div>
 		<div>
 		<div class="phones" aria-label="Exemplo das telas do app">
@@ -83,8 +83,8 @@
 
 	<h2>Preço</h2>
 	<div class="grid price">
-		<div class="card"><b>Até 3 alunos ativos</b><div class="big">Grátis</div><p class="mut">Para sempre, com tudo incluso. Bom para começar ou para quem dá poucas aulas.</p></div>
-		<div class="card best"><b>A partir do 4º aluno</b><div class="big">R$ 29<small>/mês</small></div><p class="mut">Alunos ilimitados. Sem comissão: o valor das aulas é todo seu.</p></div>
+		<div class="card"><b>Até 6 alunos ativos</b><div class="big">Grátis</div><p class="mut">Para sempre, com tudo incluso. Bom para começar ou para quem dá poucas aulas.</p></div>
+		<div class="card best"><b>A partir do 7º aluno</b><div class="big">R$ 29<small>/mês</small></div><p class="mut">Alunos ilimitados. Sem comissão: o valor das aulas é todo seu.</p></div>
 		<div class="card"><b>Ainda se credenciando?</b><div class="big">Grátis</div><p class="mut">Sem limite de alunos enquanto você termina o credenciamento no Detran.</p></div>
 	</div>
 	<p class="mut">Aluno ativo é quem teve ou tem aula marcada nos últimos 30 dias.</p>
@@ -101,7 +101,7 @@
 
 	<div class="cta card">
 		<b>Comece hoje, sem cartão de crédito.</b>
-		<p class="mut">Monte sua página em 5 minutos. Até 3 alunos ativos é grátis para sempre; aluno ativo é quem teve ou tem aula nos últimos 30 dias.</p>
+		<p class="mut">Monte sua página em 5 minutos. Até 6 alunos ativos é grátis para sempre; aluno ativo é quem teve ou tem aula nos últimos 30 dias.</p>
 		<a class="btn" href="/entrar">Criar minha página grátis</a>
 	</div>
 </section>

@@ -13,6 +13,12 @@ export const offerText = (name: string, instructor: string, date: string, time: 
 export const studentLinkText = (student: string, instructor: string, link: string) =>
 	`Oi, ${firstName(student)}! Neste link você marca suas aulas e acompanha sua evolução: ${link} ${firstName(instructor)}`;
 
+export const rateText = (student: string, instructor: string) =>
+	`Oi, ${firstName(student)}! Se você está gostando das aulas, pode me avaliar no app CNH do Brasil? É só procurar meu nome lá e dar a sua nota. Isso ajuda outros alunos a me encontrarem. Obrigado! ${firstName(instructor)}`;
+
+export const confirmText = (student: string, instructor: string, link: string) =>
+	`Oi, ${firstName(student)}! Pode confirmar no seu link as aulas que já fizemos? É um toque em cada uma: ${link} ${firstName(instructor)}`;
+
 export function reportText(student: string, instructor: string, readiness: number, weak: string[], link: string) {
 	const tail = weak.length ? `Vamos reforçar: ${weak.join(', ')}.` : 'Você está pronto para marcar o exame prático!';
 	return `Oi, ${firstName(student)}! Sua evolução até agora: ${readiness}% pronto para a prova. ${tail} Veja os detalhes: ${link} ${firstName(instructor)}`;

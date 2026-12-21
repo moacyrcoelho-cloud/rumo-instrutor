@@ -29,9 +29,9 @@ export const load: PageServerLoad = async ({ params }) => {
 	const a = await availability(db, inst);
 	const lessons = (
 		await db
-			.prepare(`SELECT id, date, time, status, note FROM lessons WHERE student_id = ? AND status != 'cancelled' ORDER BY date, time`)
+			.prepare(`SELECT id, date, time, status, note, confirmed_at FROM lessons WHERE student_id = ? AND status != 'cancelled' ORDER BY date, time`)
 			.bind(s.id)
-			.all<Pick<Lesson, 'id' | 'date' | 'time' | 'status' | 'note'>>()
+			.all<Pick<Lesson, 'id' | 'date' | 'time' | 'status' | 'note'> & { confirmed_at: string | null }>()
 	).results;
 	const balance = await studentBalance(db, s.id);
 	const skills = parseJSON<Record<string, number>>(s.skills, {});
@@ -41,7 +41,7 @@ export const load: PageServerLoad = async ({ params }) => {
 		student: { name: s.name, has_ladv: !!s.has_ladv, blocked: !!s.blocked, pickup: s.pickup ?? '' },
 		instructor: { name: inst.name, slug: inst.slug, phone: inst.phone, lessonMin: inst.lesson_minutes || 50 },
 		upcoming: lessons.filter((l) => !isPast(l)).map((l) => ({ ...l, cancellable: canCancel(l, a.now) })),
-		past: lessons.filter(isPast),
+		past: lessons.filter(isPast).map(({ confirmed_at, ...l }) => ({ ...l, confirmed: !!confirmed_at })),
 		balance,
 		readiness: readiness(skills),
 		skills: SKILLS.map((k) => ({ label: k.label, level: skills[k.key] ?? 0 })),
@@ -80,6 +80,21 @@ export const actions: Actions = {
 		const pickup = String((await request.formData()).get('encontro') ?? '').trim().slice(0, 160);
 		await db.prepare('UPDATE students SET pickup = ? WHERE id = ?').bind(pickup, s.id).run();
 		return { ok: pickup ? 'Ponto de encontro salvo.' : 'Ponto de encontro apagado.' };
+	},
+	confirmar: async ({ request, params }) => {
+		const { db, s, inst } = await ctx(params.token);
+		const f = await request.formData();
+		const a = await availability(db, inst);
+		// Só dá para confirmar aula que já começou e que não foi marcada como falta.
+		const r = await db
+			.prepare(
+				`UPDATE lessons SET confirmed_at = datetime('now') WHERE id = ? AND student_id = ? AND status IN ('scheduled','done')
+				 AND confirmed_at IS NULL AND (date < ?3 OR (date = ?3 AND time <= ?4))`
+			)
+			.bind(String(f.get('aula') ?? ''), s.id, a.now.date, a.now.time)
+			.run();
+		if (!r.meta.changes) return fail(400, { error: 'Não deu para confirmar esta aula.' });
+		return { ok: 'Aula confirmada. Obrigado!' };
 	},
 	desmarcar: async ({ request, params, url }) => {
 		const { db, s, inst } = await ctx(params.token);

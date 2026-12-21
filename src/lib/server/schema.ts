@@ -173,5 +173,9 @@ export const MIGRATIONS: string[][] = [
 			window_at INTEGER NOT NULL,
 			n INTEGER NOT NULL DEFAULT 0
 		)`
+	],
+	[
+		// Aluno confirma, no link dele, que fez a aula (evita discussão sobre aula dada).
+		`ALTER TABLE lessons ADD COLUMN confirmed_at TEXT`
 	]
 ];

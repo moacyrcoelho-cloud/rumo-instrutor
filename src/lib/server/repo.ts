@@ -373,7 +373,7 @@ export async function activeWaitlist(db: D1Database, instructorId: string) {
 }
 
 /** Plano grátis vale para até este número de alunos ativos. */
-export const FREE_STUDENTS = 3;
+export const FREE_STUDENTS = 6;
 
 /** Aluno ativo: tem aula marcada, feita ou com falta nos últimos 30 dias ou daqui para frente. */
 export async function activeStudentCount(db: D1Database, inst: Instructor) {
