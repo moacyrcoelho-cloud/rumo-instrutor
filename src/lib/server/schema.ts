@@ -160,5 +160,10 @@ export const MIGRATIONS: string[][] = [
 		`ALTER TABLE instructors ADD COLUMN accept_cash INTEGER NOT NULL DEFAULT 0`,
 		`ALTER TABLE purchases ADD COLUMN method TEXT NOT NULL DEFAULT 'pix'`,
 		`ALTER TABLE students ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0`
+	],
+	[
+		// Ponto de encontro do aluno (onde o instrutor busca) e combinados do instrutor (regra de cancelamento).
+		`ALTER TABLE students ADD COLUMN pickup TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE instructors ADD COLUMN rules TEXT NOT NULL DEFAULT ''`
 	]
 ];

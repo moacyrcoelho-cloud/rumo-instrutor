@@ -54,6 +54,8 @@
 	}
 	const DAYS = [1, 2, 3, 4, 5, 6, 0];
 	// svelte-ignore state_referenced_locally
+	const RULES_SUGGESTION = 'Para desmarcar ou trocar o horário, avise com pelo menos 24 horas de antecedência. Falta sem aviso conta como aula dada. Atraso de mais de 15 minutos é descontado do tempo da aula.';
+	let rules = $state(data.inst.rules ?? '');
 	let dur = $state(data.inst.lesson_minutes || 50);
 	// svelte-ignore state_referenced_locally
 	let gap = $state(data.inst.gap_minutes ?? 10);
@@ -178,6 +180,10 @@
 	</div>
 	<label for="credencial">Nº do credenciamento no Detran (opcional)</label><input id="credencial" name="credencial" type="text" maxlength="40" value={i.credential} />
 	<label for="bio">Sobre você</label><textarea id="bio" name="bio" placeholder="Experiência, regiões que atende, ponto de encontro…">{i.bio}</textarea>
+	<label for="combinados">Combinados com o aluno (opcional)</label>
+	<textarea id="combinados" name="combinados" maxlength="400" bind:value={rules} placeholder="Regras de cancelamento, atraso e falta"></textarea>
+	{#if !rules.trim()}<button type="button" class="sm" style="margin-top:6px" onclick={() => (rules = RULES_SUGGESTION)}>Usar texto sugerido</button>{/if}
+	<p class="mut" style="margin:4px 0 0">Aparece na sua página e na hora do agendamento. Evita discussão depois.</p>
 	<label class="chk"><input type="checkbox" name="aprendiz" checked={i.plan === 'aprendiz'} /> Ainda estou me credenciando como instrutor (grátis sem limite de alunos até o credenciamento sair)</label>
 	{#if msg('perfil')?.error}<p class="err">{msg('perfil')?.error}</p>{/if}
 	{#if msg('perfil')?.ok}<p class="okmsg">{msg('perfil')?.ok}</p>{/if}

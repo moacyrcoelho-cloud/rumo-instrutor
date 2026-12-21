@@ -31,7 +31,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const upcoming = L.filter((l) => !past(l) && l.status === 'scheduled').reverse();
 	return {
 		student: {
-			id: s.id, name: s.name, phone: s.phone, has_ladv: !!s.has_ladv, notes: s.notes,
+			id: s.id, name: s.name, phone: s.phone, has_ladv: !!s.has_ladv, notes: s.notes, pickup: s.pickup ?? '',
 			guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, link: `${url.origin}/a/${s.token}`,
 			blocked: !!s.blocked, missed: L.filter((l) => l.status === 'missed').length
 		},
@@ -96,8 +96,8 @@ export const actions: Actions = {
 		if (gphone === null) return fail(400, { error: 'O WhatsApp do responsável precisa ter DDD.' });
 		try {
 			await getDB()
-				.prepare('UPDATE students SET name = ?, phone = ?, has_ladv = ?, guardian_name = ?, guardian_phone = ?, notes = ? WHERE id = ?')
-				.bind(name, phone, f.get('ladv') === 'on' ? 1 : 0, String(f.get('resp_nome') ?? '').trim().slice(0, 80), gphone, String(f.get('notas') ?? '').slice(0, 2000), s.id)
+				.prepare('UPDATE students SET name = ?, phone = ?, has_ladv = ?, guardian_name = ?, guardian_phone = ?, pickup = ?, notes = ? WHERE id = ?')
+				.bind(name, phone, f.get('ladv') === 'on' ? 1 : 0, String(f.get('resp_nome') ?? '').trim().slice(0, 80), gphone, String(f.get('encontro') ?? '').trim().slice(0, 160), String(f.get('notas') ?? '').slice(0, 2000), s.id)
 				.run();
 		} catch {
 			return fail(400, { error: 'Já existe outro aluno com esse WhatsApp.' });

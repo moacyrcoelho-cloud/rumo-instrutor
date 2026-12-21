@@ -138,7 +138,7 @@ export async function hasOpenOrder(db: D1Database, instructorId: string, rawPhon
 export async function upsertStudent(
 	db: D1Database,
 	instructorId: string,
-	data: { name: string; phone: string; has_ladv?: boolean; guardian_name?: string; guardian_phone?: string }
+	data: { name: string; phone: string; has_ladv?: boolean; guardian_name?: string; guardian_phone?: string; pickup?: string }
 ): Promise<Student & { isNew: boolean }> {
 	const phone = cleanPhone(data.phone);
 	if (!phone) throw new Error('telefone inválido');
@@ -157,6 +157,7 @@ export async function upsertStudent(
 		has_ladv: data.has_ladv ? 1 : 0,
 		guardian_name: data.guardian_name ?? '',
 		guardian_phone: cleanPhone(data.guardian_phone ?? '') ?? '',
+		pickup: (data.pickup ?? '').trim().slice(0, 160),
 		notes: '',
 		skills: '{}',
 		token: token(),
@@ -164,10 +165,10 @@ export async function upsertStudent(
 	};
 	await db
 		.prepare(
-			`INSERT INTO students (id, instructor_id, name, phone, has_ladv, guardian_name, guardian_phone, token)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+			`INSERT INTO students (id, instructor_id, name, phone, has_ladv, guardian_name, guardian_phone, pickup, token)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		)
-		.bind(s.id, s.instructor_id, s.name, s.phone, s.has_ladv, s.guardian_name, s.guardian_phone, s.token)
+		.bind(s.id, s.instructor_id, s.name, s.phone, s.has_ladv, s.guardian_name, s.guardian_phone, s.pickup, s.token)
 		.run();
 	return { ...s, isNew: true };
 }

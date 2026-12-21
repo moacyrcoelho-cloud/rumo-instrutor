@@ -120,6 +120,7 @@
 	<label class="chk"><input type="checkbox" name="ladv" checked={s.has_ladv} /> Tem LADV</label>
 	<label for="resp_nome">Responsável</label><input id="resp_nome" name="resp_nome" type="text" value={s.guardian_name} />
 	<label for="resp_telefone">WhatsApp do responsável</label><input id="resp_telefone" name="resp_telefone" type="tel" value={s.guardian_phone ? fmtPhone(s.guardian_phone) : ''} />
+	<label for="encontro">Ponto de encontro</label><input id="encontro" name="encontro" type="text" maxlength="160" value={s.pickup} placeholder="Onde você busca o aluno" />
 	<label for="notas">Anotações (só você vê)</label><textarea id="notas" name="notas">{s.notes}</textarea>
 	<button class="btn alt block">Salvar dados</button>
 </form>

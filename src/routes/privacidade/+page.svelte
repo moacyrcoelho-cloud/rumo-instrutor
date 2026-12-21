@@ -25,7 +25,7 @@
 	</ul>
 	<h3>Do aluno e do responsável</h3>
 	<ul>
-		<li>Nome e WhatsApp do aluno; se ele já tem a LADV.</li>
+		<li>Nome e WhatsApp do aluno; se ele já tem a LADV; o ponto de encontro para a aula, quando o aluno informa.</li>
 		<li>Nome e WhatsApp do pai, mãe ou responsável, quando o aluno informa.</li>
 		<li>Aulas marcadas, pacotes comprados, situação do pagamento, preferências da lista de espera, evolução em cada manobra e anotações das aulas.</li>
 	</ul>

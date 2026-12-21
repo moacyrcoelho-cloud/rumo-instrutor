@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		novo: url.searchParams.has('novo') || !inst.slug,
 		inst: {
-			name: inst.name, slug: inst.slug ?? '', phone: inst.phone, city: inst.city, state: inst.state, car: inst.car, bio: inst.bio,
+			name: inst.name, slug: inst.slug ?? '', phone: inst.phone, city: inst.city, state: inst.state, car: inst.car, bio: inst.bio, rules: inst.rules ?? '',
 			pix_key: inst.pix_key, pix_name: inst.pix_name, pix_city: inst.pix_city, plan: inst.plan, lesson_minutes: inst.lesson_minutes, gap_minutes: inst.gap_minutes, accept_cash: !!inst.accept_cash,
 			credential: inst.credential, since_year: inst.since_year, approved: inst.approved, photo: inst.photo ? `/foto/${inst.slug}?v=${inst.photo_v}` : ''
 		},
@@ -55,13 +55,14 @@ export const actions: Actions = {
 		if (taken) return fail(400, { section: 'perfil', error: `O endereço "${slug}" já está em uso. Tente outro.` });
 		const first = !inst.slug;
 		await db
-			.prepare('UPDATE instructors SET name = ?, slug = ?, phone = ?, city = ?, state = ?, car = ?, bio = ?, plan = ?, credential = ?, since_year = ?, approved = ? WHERE id = ?')
+			.prepare('UPDATE instructors SET name = ?, slug = ?, phone = ?, city = ?, state = ?, car = ?, bio = ?, rules = ?, plan = ?, credential = ?, since_year = ?, approved = ? WHERE id = ?')
 			.bind(
 				name, slug, phone,
 				String(f.get('cidade') ?? '').trim().slice(0, 60),
 				UFS.includes(state) ? state : '',
 				String(f.get('carro') ?? '').trim().slice(0, 80),
 				String(f.get('bio') ?? '').trim().slice(0, 500),
+				String(f.get('combinados') ?? '').trim().slice(0, 400),
 				f.get('aprendiz') === 'on' ? 'aprendiz' : inst.plan === 'aprendiz' ? 'trial' : inst.plan,
 				String(f.get('credencial') ?? '').trim().slice(0, 40),
 				intIn(f.get('desde'), 1960, new Date().getFullYear()),
