@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crc16, normalizePixKey, pixPayload, pixText } from './pix';
+import { crc16, normalizePixKey, pixKeyKind, pixPayload, pixText } from './pix';
 
 describe('pix', () => {
 	it('calcula o CRC16-CCITT conhecido', () => {
@@ -48,6 +48,24 @@ describe('pix', () => {
 		expect(normalizePixKey('(47) 99812-4410')).toBe('+5547998124410');
 		expect(normalizePixKey('123.456.789-09')).toBe('12345678909');
 		expect(normalizePixKey('Carla@Exemplo.com ')).toBe('carla@exemplo.com');
+	});
+
+	it('reconhece o tipo da chave e recusa o que não é chave', () => {
+		const kind = (raw: string) => pixKeyKind(normalizePixKey(raw));
+		expect(kind('(47) 99812-4410')).toBe('celular');
+		expect(kind('47998124410')).toBe('celular');
+		expect(kind('+55 47 99812-4410')).toBe('celular');
+		expect(kind('123.456.789-09')).toBe('CPF');
+		expect(kind('12345678909')).toBe('CPF');
+		expect(kind('11.222.333/0001-81')).toBe('CNPJ');
+		expect(kind('Carla@Exemplo.com')).toBe('e-mail');
+		expect(kind('123E4567-e89b-12d3-a456-426614174000')).toBe('chave aleatória');
+		expect(kind('123.456.789-00')).toBeNull();
+		expect(kind('11.222.333/0001-00')).toBeNull();
+		expect(kind('carla@')).toBeNull();
+		expect(kind('minha chave')).toBeNull();
+		expect(kind('4733334444')).toBeNull();
+		expect(kind('12345')).toBeNull();
 	});
 
 	it('pixText', () => {

@@ -12,6 +12,7 @@
 	<div class="row start"><a class="sm" href="?s={data.prev}">‹ Semana</a><a class="sm" href="?s={data.today}">Hoje</a><a class="sm" href="?s={data.next}">Semana ›</a></div>
 </div>
 {#if form?.ok}<p class="okmsg" role="status">{form.ok}</p>{/if}
+{#if form && 'warn' in form && form.warn}<p class="err" role="alert">{form.warn}</p>{/if}
 {#if form?.error}<p class="err" role="alert">{form.error}</p>{/if}
 
 {#each data.days as d (d.date)}

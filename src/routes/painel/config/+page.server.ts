@@ -2,7 +2,7 @@ import QRCode from 'qrcode';
 import { fail, redirect } from '@sveltejs/kit';
 import { getDB, id, type Package } from '#lib/server/db.ts';
 import { RESERVED_SLUGS, requireInstructor, scheduleOf } from '#lib/server/repo.ts';
-import { normalizePixKey } from '#lib/pix.ts';
+import { normalizePixKey, pixKeyKind } from '#lib/pix.ts';
 import { parseTimes } from '#lib/slots.ts';
 import { cleanPhone } from '#lib/whatsapp.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -103,12 +103,17 @@ export const actions: Actions = {
 		const inst = requireInstructor(locals);
 		const f = await request.formData();
 		const key = normalizePixKey(String(f.get('chave') ?? ''));
-		if (key.length < 5 || key.length > 77) return fail(400, { section: 'pix', error: 'Confira a chave Pix.' });
+		const kind = pixKeyKind(key);
+		if (!kind)
+			return fail(400, {
+				section: 'pix',
+				error: 'Essa chave Pix não parece certa. Use o celular com DDD, CPF, CNPJ, e-mail ou a chave aleatória, igual está no app do seu banco.'
+			});
 		await getDB()
 			.prepare('UPDATE instructors SET pix_key = ?, pix_name = ?, pix_city = ?, accept_cash = ? WHERE id = ?')
 			.bind(key, String(f.get('titular') ?? '').trim().slice(0, 60), String(f.get('cidade_pix') ?? '').trim().slice(0, 40), f.get('dinheiro') === 'on' ? 1 : 0, inst.id)
 			.run();
-		return { section: 'pix', ok: 'Chave Pix salva. Faça um Pix de teste de R$ 1 para conferir se cai na sua conta.' };
+		return { section: 'pix', ok: `Chave Pix salva (${kind}). Faça um Pix de teste de R$ 1 para conferir se cai na sua conta.` };
 	},
 	horarios: async ({ request, locals }) => {
 		const inst = requireInstructor(locals);
