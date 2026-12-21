@@ -192,6 +192,7 @@
 	</form>
 
 	<h2 id="pacotes">Pacotes e preços</h2>
+	<p class="mut" style="margin-top:0">Não precisa escrever a duração: o aluno já vê "aulas de {dur} minutos" em cada pacote, conforme a duração que você escolheu nos horários.</p>
 	{#if msg('pacotes')?.error}<p class="err">{msg('pacotes')?.error}</p>{/if}
 	{#if msg('pacotes')?.ok}<p class="okmsg">{msg('pacotes')?.ok}</p>{/if}
 	{#each data.packages as p (p.id)}
@@ -203,7 +204,7 @@
 				<div><label for="a{p.id}">Aulas</label><input id="a{p.id}" name="aulas" type="number" min="1" max="100" value={p.lessons} /></div>
 				<div><label for="p{p.id}">Preço (R$)</label><input id="p{p.id}" name="preco" type="text" inputmode="decimal" value={price(p.price_cents)} onblur={fixMoney} /></div>
 			</div>
-			<label for="d{p.id}">Descrição</label><input id="d{p.id}" name="descricao" type="text" value={p.description} />
+			<label for="d{p.id}">Observação (opcional)</label><input id="d{p.id}" name="descricao" type="text" value={p.description} placeholder="Ex.: inclui aula de baliza" />
 			<div class="row start" style="margin-top:8px"><button class="sm">Salvar</button>{#if p.active}<button class="sm" name="remover" value="1">Esconder</button>{/if}</div>
 		</form>
 	{/each}
@@ -215,7 +216,7 @@
 				<div><label for="na">Aulas</label><input id="na" name="aulas" type="number" min="1" max="100" required /></div>
 				<div><label for="np">Preço (R$)</label><input id="np" name="preco" type="text" inputmode="decimal" placeholder="90,00" required onblur={fixMoney} /></div>
 			</div>
-			<label for="nd">Descrição</label><input id="nd" name="descricao" type="text" />
+			<label for="nd">Observação (opcional)</label><input id="nd" name="descricao" type="text" placeholder="Ex.: inclui aula de baliza" />
 			<button class="btn block">Adicionar</button>
 		</form>
 	</details>

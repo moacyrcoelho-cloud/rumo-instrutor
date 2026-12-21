@@ -10,6 +10,8 @@
 			? [...data.packages].sort((a, b) => a.price_cents / a.lessons - b.price_cents / b.lessons)[0].id
 			: null
 	);
+	// A duração aparece sozinha; descrição que só repete a duração ("50 minutos") não é mostrada de novo.
+	const extra = (d: string) => (/^\s*(aulas? de )?\d+\s*(min|minutos?)\.?\s*$/i.test(d ?? '') ? '' : (d ?? '').trim());
 </script>
 
 <svelte:head>
@@ -45,7 +47,7 @@
 {#each data.packages as pkg (pkg.id)}
 	<a class="card pkg" href="/{p.slug}/agendar?p={pkg.id}">
 		<div class="row">
-			<div><b>{pkg.name}</b>{#if pkg.id === best}<div><span class="tag new">Melhor preço por aula</span></div>{/if}{#if pkg.description}<div class="mut">{pkg.description}</div>{/if}</div>
+			<div><b>{pkg.name}</b>{#if pkg.id === best}<div><span class="tag new">Melhor preço por aula</span></div>{/if}<div class="mut">{pkg.lessons === 1 ? 'Aula' : 'Aulas'} de {p.lessonMin} minutos{#if extra(pkg.description)} · {extra(pkg.description)}{/if}</div></div>
 			<span class="price">{brl(pkg.price_cents)} <span class="go" aria-hidden="true">›</span></span>
 		</div>
 		{#if pkg.lessons > 1}<div class="mut">{brl(Math.round(pkg.price_cents / pkg.lessons))} por aula</div>{/if}

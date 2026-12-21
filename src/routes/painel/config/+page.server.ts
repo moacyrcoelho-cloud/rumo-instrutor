@@ -73,7 +73,7 @@ export const actions: Actions = {
 			const count = await db.prepare('SELECT COUNT(*) AS n FROM packages WHERE instructor_id = ?').bind(inst.id).first<{ n: number }>();
 			if (!count?.n) {
 				const defaults = [
-					['Aula avulsa', '50 minutos', 1, 9000],
+					['Aula avulsa', '', 1, 9000],
 					['Pacote 5 aulas', '', 5, 42000],
 					['Pacote 10 aulas', '', 10, 80000]
 				] as const;
