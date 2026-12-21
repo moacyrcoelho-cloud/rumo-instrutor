@@ -114,6 +114,7 @@
 	</details>
 {/each}
 
+<p class="mut" style="margin-top:18px">Não achou a resposta ou encontrou um problema? Escreva para <a href="mailto:contato@rumoinstrutor.com.br">contato@rumoinstrutor.com.br</a>.</p>
 
 <style>
 	.help { margin: 0 0 6px; }

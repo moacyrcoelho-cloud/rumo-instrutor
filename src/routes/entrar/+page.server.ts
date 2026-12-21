@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { SHOW_LOGIN_CODE } from '$app/env/private';
 import { dev } from '$app/env';
 import { getDB } from '#lib/server/db.ts';
-import { createLoginCode, normalizeEmail, startSession, verifyLoginCode } from '#lib/server/auth.ts';
+import { allow, createLoginCode, normalizeEmail, startSession, verifyLoginCode } from '#lib/server/auth.ts';
 import { sendLoginCode } from '#lib/server/email.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -11,11 +11,20 @@ export const load: PageServerLoad = ({ locals }) => {
 };
 
 export const actions: Actions = {
-	enviar: async ({ request }) => {
+	enviar: async ({ request, getClientAddress }) => {
 		const form = await request.formData();
 		const email = normalizeEmail(String(form.get('email') ?? ''));
 		if (!email) return fail(400, { step: 'email', error: 'Digite um e-mail válido.' });
-		const code = await createLoginCode(getDB(), email);
+		const db = getDB();
+		// Limites: 1 código por minuto e 5 por hora para cada e-mail; 15 por hora para cada endereço de rede.
+		const hour = 3600_000;
+		const okMinute = await allow(db, `login:m:${email}`, 1, 60_000);
+		if (!okMinute) return fail(429, { step: 'codigo', email, error: 'Acabamos de enviar um código para este e-mail. Espere 1 minuto antes de pedir outro.' });
+		let ip = '';
+		try { ip = getClientAddress(); } catch { /* sem endereço em ambiente de teste */ }
+		const okHour = (await allow(db, `login:h:${email}`, 5, hour)) && (!ip || (await allow(db, `login:ip:${ip}`, 15, hour)));
+		if (!okHour) return fail(429, { step: 'email', email, error: 'Muitos pedidos de código. Tente de novo daqui a 1 hora.' });
+		const code = await createLoginCode(db, email);
 		let sent = false;
 		try {
 			sent = await sendLoginCode(email, code);

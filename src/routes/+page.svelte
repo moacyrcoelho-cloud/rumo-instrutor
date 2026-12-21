@@ -9,6 +9,13 @@
 <svelte:head>
 	<title>Rumo Instrutor: agenda, Pix e progresso para instrutor autônomo</title>
 	<meta name="description" content="Página com seus preços e horários, agendamento pelo WhatsApp e Pix direto na sua conta. Sem comissão." />
+	<link rel="canonical" href="https://rumoinstrutor.com.br/" />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="Rumo Instrutor" />
+	<meta property="og:url" content="https://rumoinstrutor.com.br/" />
+	<meta property="og:title" content="Rumo Instrutor: agenda, Pix e progresso para instrutor autônomo" />
+	<meta property="og:description" content="Página com seus preços e horários, agendamento pelo WhatsApp e Pix direto na sua conta. Sem comissão." />
+	<meta property="og:image" content="https://rumoinstrutor.com.br/icon-512.png" />
 </svelte:head>
 
 <header class="topbar"><div class="wrap"><Logo full /><a class="sm" style="margin-inline-start:auto" href={data.logged ? '/painel' : '/entrar'}>{data.logged ? 'Meu painel' : 'Entrar'}</a></div></header>

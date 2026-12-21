@@ -165,5 +165,13 @@ export const MIGRATIONS: string[][] = [
 		// Ponto de encontro do aluno (onde o instrutor busca) e combinados do instrutor (regra de cancelamento).
 		`ALTER TABLE students ADD COLUMN pickup TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE instructors ADD COLUMN rules TEXT NOT NULL DEFAULT ''`
+	],
+	[
+		// Contador simples para limitar pedidos de código de acesso por e-mail e por endereço de rede.
+		`CREATE TABLE rate_limits (
+			key TEXT PRIMARY KEY,
+			window_at INTEGER NOT NULL,
+			n INTEGER NOT NULL DEFAULT 0
+		)`
 	]
 ];

@@ -49,7 +49,7 @@
 	<ul>
 		<li><b>Com o instrutor:</b> os dados que o aluno informa ao agendar vão para o instrutor escolhido.</li>
 		<li><b>Cloudflare:</b> hospedagem do site e do banco de dados.</li>
-		<li><b>Resend:</b> envio do e-mail com o código de acesso do instrutor.</li>
+		<li><b>Resend:</b> envio dos e-mails ao instrutor (código de acesso e avisos de aula marcada ou desmarcada).</li>
 		<li><b>Autoridades:</b> quando houver ordem judicial ou obrigação legal.</li>
 	</ul>
 	<p>Mensagens de WhatsApp são enviadas pelo próprio instrutor, do aparelho dele: o Rumo Instrutor só prepara o texto. Ao tocar em "pôr na agenda", o evento é criado na conta Google de quem tocou, segundo as regras do Google.</p>

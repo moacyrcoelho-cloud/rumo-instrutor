@@ -8,11 +8,11 @@ export const LEGAL = {
 	/** CPF ou CNPJ, como deve aparecer. */
 	documento: '',
 	/** E-mail para dúvidas, pedidos sobre dados pessoais (LGPD) e avisos. */
-	email: '',
+	email: 'contato@rumoinstrutor.com.br',
 	/** Cidade e estado do foro. */
 	foro: '',
 	/** Data da última atualização dos textos. */
-	atualizado: '20 de dezembro de 2026'
+	atualizado: '21 de dezembro de 2026'
 };
 
 export const AVISO_DETRAN =
