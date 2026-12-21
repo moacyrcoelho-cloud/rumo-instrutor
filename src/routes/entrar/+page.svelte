@@ -23,6 +23,7 @@
 	<h1>Entrar</h1>
 	{#if form?.step === 'codigo'}
 		<p>Mandamos um código de 6 dígitos para <b>{form.email}</b>. Ele vale por 15 minutos.</p>
+		<p class="mut">Não chegou em 1 minuto? Olhe a caixa de spam ou de promoções. O remetente é acesso@rumoinstrutor.com.br.</p>
 		{#if form.devCode}<p class="okmsg">Modo de teste: seu código é {form.devCode}</p>{/if}
 		{#if form.error}<p class="err">{form.error}</p>{/if}
 		<form method="POST" action="?/verificar" use:enhance={submit}>

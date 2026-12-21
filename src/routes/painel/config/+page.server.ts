@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import { parseCents } from '#lib/money.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import { getDB, id, type Package } from '#lib/server/db.ts';
+import { packageName } from '#lib/money.ts';
 import { RESERVED_SLUGS, requireInstructor, scheduleOf } from '#lib/server/repo.ts';
 import { normalizePixKey, pixKeyKind } from '#lib/pix.ts';
 import { parseTimes } from '#lib/slots.ts';
@@ -147,15 +148,16 @@ export const actions: Actions = {
 		const db = getDB();
 		const f = await request.formData();
 		const pid = String(f.get('id') ?? '');
-		const name = String(f.get('nome') ?? '').trim().slice(0, 60);
 		const lessons = Math.round(Number(f.get('aulas')));
+		// Nome em branco: o site monta sozinho a partir da quantidade de aulas.
+		const name = String(f.get('nome') ?? '').trim().slice(0, 60) || (lessons >= 1 ? packageName(lessons) : '');
 		const price = parseCents(String(f.get('preco') ?? '')) ?? NaN;
 		if (f.get('remover')) {
 			await db.prepare('UPDATE packages SET active = 0 WHERE id = ? AND instructor_id = ?').bind(pid, inst.id).run();
 			return { section: 'pacotes', ok: 'Pacote escondido da sua página.' };
 		}
 		if (!name || !(lessons >= 1 && lessons <= 100) || !(price >= 100 && price <= 10_000_00))
-			return fail(400, { section: 'pacotes', error: 'Confira nome, número de aulas e preço.' });
+			return fail(400, { section: 'pacotes', error: 'Confira o número de aulas e o preço.' });
 		const desc = String(f.get('descricao') ?? '').trim().slice(0, 120);
 		if (pid) {
 			await db

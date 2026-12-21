@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { centsText, fixMoney } from '#lib/money.ts';
+	import { centsText, fixMoney, isAutoPackageName, packageName } from '#lib/money.ts';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { WEEKDAYS_LONG } from '#lib/dates.ts';
@@ -117,6 +117,14 @@
 	}
 	const msg = (s: string) => (form?.section === s ? form : null);
 	const price = centsText;
+	// Ao digitar o número de aulas, o nome do pacote acompanha, a não ser que o instrutor tenha escrito um nome próprio.
+	function syncName(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const nome = input.form?.elements.namedItem('nome') as HTMLInputElement | null;
+		const n = Math.round(Number(input.value));
+		if (!nome || !isAutoPackageName(nome.value)) return;
+		nome.value = n >= 1 && n <= 100 ? packageName(n) : '';
+	}
 </script>
 
 <svelte:head><title>Meu link · Rumo Instrutor</title></svelte:head>
@@ -207,7 +215,7 @@
 	</form>
 
 	<h2 id="pacotes">Pacotes e preços</h2>
-	<p class="mut" style="margin-top:0">Não precisa escrever a duração: o aluno já vê "aulas de {dur} minutos" em cada pacote, conforme a duração que você escolheu nos horários.</p>
+	<p class="mut" style="margin-top:0">Digite só o número de aulas e o preço: o nome do pacote se monta sozinho (você pode trocar se quiser). Também não precisa escrever a duração: o aluno já vê "aulas de {dur} minutos" em cada pacote, conforme a duração que você escolheu nos horários.</p>
 	{#if msg('pacotes')?.error}<p class="err">{msg('pacotes')?.error}</p>{/if}
 	{#if msg('pacotes')?.ok}<p class="okmsg">{msg('pacotes')?.ok}</p>{/if}
 	{#each data.packages as p (p.id)}
@@ -215,8 +223,8 @@
 			<input type="hidden" name="id" value={p.id} />
 			{#if !p.active}<span class="tag off">escondido</span>{/if}
 			<div class="g">
-				<div><label for="n{p.id}">Nome</label><input id="n{p.id}" name="nome" type="text" value={p.name} /></div>
-				<div><label for="a{p.id}">Aulas</label><input id="a{p.id}" name="aulas" type="number" min="1" max="100" value={p.lessons} /></div>
+				<div><label for="a{p.id}">Aulas</label><input id="a{p.id}" name="aulas" type="number" min="1" max="100" value={p.lessons} oninput={syncName} /></div>
+				<div><label for="n{p.id}">Nome</label><input id="n{p.id}" name="nome" type="text" value={p.name} placeholder={packageName(p.lessons)} /></div>
 				<div><label for="p{p.id}">Preço (R$)</label><input id="p{p.id}" name="preco" type="text" inputmode="decimal" value={price(p.price_cents)} onblur={fixMoney} /></div>
 			</div>
 			<label for="d{p.id}">Observação (opcional)</label><input id="d{p.id}" name="descricao" type="text" value={p.description} placeholder="Ex.: inclui aula de baliza" />
@@ -227,8 +235,8 @@
 		<summary>Novo pacote</summary>
 		<form class="card pk" method="POST" action="?/pacote" use:enhance>
 			<div class="g">
-				<div><label for="nn">Nome</label><input id="nn" name="nome" type="text" placeholder="Ex.: Pacote 8 aulas" required /></div>
-				<div><label for="na">Aulas</label><input id="na" name="aulas" type="number" min="1" max="100" required /></div>
+				<div><label for="na">Aulas</label><input id="na" name="aulas" type="number" min="1" max="100" required oninput={syncName} /></div>
+				<div><label for="nn">Nome (o site preenche)</label><input id="nn" name="nome" type="text" placeholder="Digite o número de aulas" /></div>
 				<div><label for="np">Preço (R$)</label><input id="np" name="preco" type="text" inputmode="decimal" placeholder="90,00" required onblur={fixMoney} /></div>
 			</div>
 			<label for="nd">Observação (opcional)</label><input id="nd" name="descricao" type="text" placeholder="Ex.: inclui aula de baliza" />

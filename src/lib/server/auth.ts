@@ -17,6 +17,25 @@ export function normalizeEmail(email: string): string | null {
 	return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 200 ? e : null;
 }
 
+/**
+ * Conta um uso da chave dentro da janela e diz se ainda está dentro do limite.
+ * Serve para segurar quem pede código de acesso sem parar.
+ */
+export async function allow(db: D1Database, key: string, max: number, windowMs: number): Promise<boolean> {
+	const now = Date.now();
+	const row = await db
+		.prepare(
+			`INSERT INTO rate_limits (key, window_at, n) VALUES (?1, ?2, 1)
+			 ON CONFLICT(key) DO UPDATE SET
+				n = CASE WHEN window_at <= ?3 THEN 1 ELSE n + 1 END,
+				window_at = CASE WHEN window_at <= ?3 THEN ?2 ELSE window_at END
+			 RETURNING n`
+		)
+		.bind(key, now, now - windowMs)
+		.first<{ n: number }>();
+	return (row?.n ?? 1) <= max;
+}
+
 /** Cria um código de 6 dígitos para o e-mail e devolve o código em texto. */
 export async function createLoginCode(db: D1Database, email: string): Promise<string> {
 	const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;

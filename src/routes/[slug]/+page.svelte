@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { brl } from '#lib/dates.ts';
 	import { waLink } from '#lib/whatsapp.ts';
 	import type { PageProps } from './$types';
@@ -17,6 +18,12 @@
 <svelte:head>
 	<title>{p.name} · Aulas de direção</title>
 	<meta name="description" content="Agende aulas de direção com {p.name}{p.city ? ` em ${p.city}` : ''}. Pagamento por Pix{p.cash ? ' ou na aula' : ''}." />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="Rumo Instrutor" />
+	<meta property="og:url" content="{page.url.origin}/{p.slug}" />
+	<meta property="og:title" content="{p.name} · Aulas de direção" />
+	<meta property="og:description" content="Agende aulas de direção com {p.name}{p.city ? ` em ${p.city}` : ''}. Veja preços e horários livres." />
+	<meta property="og:image" content="{page.url.origin}{p.photo || '/icon-512.png'}" />
 </svelte:head>
 
 <section class="hero card">
