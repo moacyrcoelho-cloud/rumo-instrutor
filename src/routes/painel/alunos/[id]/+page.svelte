@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { closeOnSave } from '#lib/forms.ts';
 	import { brl, fmtDay, saldoText } from '#lib/dates.ts';
 	import { chargeText, reportText, studentLinkText, weeklyText } from '#lib/messages.ts';
 	import { fmtPhone, waLink } from '#lib/whatsapp.ts';
@@ -61,7 +62,7 @@
 <h2>Aulas</h2>
 <details>
 	<summary>Marcar aula</summary>
-	<form method="POST" action="?/marcar" use:enhance class="row start">
+	<form method="POST" action="?/marcar" use:enhance={closeOnSave} class="row start">
 		<div><label for="data">Data</label><input id="data" name="data" type="date" min={data.today} required /></div>
 		<div><label for="hora">Hora</label><input id="hora" name="hora" type="time" step="900" required /></div>
 		<button class="btn" style="align-self:flex-end">Marcar</button>
@@ -105,7 +106,7 @@
 {#if data.packages.length}
 	<details>
 		<summary>Vender pacote</summary>
-		<form method="POST" action="?/vender" use:enhance>
+		<form method="POST" action="?/vender" use:enhance={closeOnSave}>
 			<label for="pacote">Pacote</label>
 			<select id="pacote" name="pacote">{#each data.packages as p (p.id)}<option value={p.id}>{p.name} · {brl(p.price_cents)}</option>{/each}</select>
 			<label class="chk"><input type="checkbox" name="pago" /> Já recebi o pagamento</label>
