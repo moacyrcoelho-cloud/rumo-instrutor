@@ -1,6 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import { getDB, type Lesson } from '#lib/server/db.ts';
 import { cancelLesson, now, requireInstructor } from '#lib/server/repo.ts';
+import { fmtDay } from '#lib/dates.ts';
+import { waLink } from '#lib/whatsapp.ts';
 
 type Ev = { request: Request; locals: App.Locals };
 
@@ -47,7 +49,17 @@ export const lessonActions = {
 			.first<Lesson>();
 		if (!l) return fail(404, { error: 'Aula não encontrada.' });
 		const offer = await cancelLesson(db, inst, l);
-		return { ok: offer ? 'Aula desmarcada. A vaga apareceu em "Vagas abertas" para avisar a lista de espera.' : 'Aula desmarcada.' };
+		const st = await db.prepare('SELECT name, phone FROM students WHERE id = ?').bind(l.student_id).first<{ name: string; phone: string }>();
+		const notify = st
+			? {
+					name: st.name.split(' ')[0],
+					href: waLink(
+						st.phone,
+						`Oi, ${st.name.split(' ')[0]}! Aqui é ${inst.name.split(' ')[0]}. Precisei desmarcar a nossa aula de ${fmtDay(l.date)} às ${l.time}. A aula continua no seu saldo. Me diz um horário bom para remarcar?`
+					)
+				}
+			: null;
+		return { notify, ok: offer ? 'Aula desmarcada. A vaga apareceu em "Vagas abertas" para avisar a lista de espera.' : 'Aula desmarcada.' };
 	},
 	faltou: async ({ request, locals }: Ev) => {
 		const inst = requireInstructor(locals);

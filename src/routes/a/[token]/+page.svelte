@@ -70,6 +70,13 @@
 		<a class="btn block" href="/{data.instructor.slug}">Comprar mais aulas</a>
 	{/if}
 
+	<h2>Ponto de encontro</h2>
+	<form method="POST" action="?/encontro" use:enhance={() => async ({ update }) => update({ reset: false })}>
+		<label for="encontro">Onde {data.instructor.name.split(' ')[0]} te encontra para a aula</label>
+		<input id="encontro" name="encontro" type="text" maxlength="160" value={data.student.pickup} placeholder="Rua e número, ou um ponto conhecido" />
+		<button class="sm" style="margin-top:8px">Salvar</button>
+	</form>
+
 	<h2>Sua evolução</h2>
 	{#each data.skills as k (k.label)}
 		<div class="skill"><span>{k.label}</span><span class="mut">{['Ainda não treinou', 'Começando', 'Quase lá', 'Domina'][k.level]}</span></div>
