@@ -58,8 +58,21 @@ export const actions: Actions = {
 		const date = String(f.get('data'));
 		const time = String(f.get('hora') || '*');
 		if (!isDate(date) || (time !== '*' && !isTime(time))) return fail(400, { error: 'Data inválida.' });
-		await getDB().prepare('INSERT OR IGNORE INTO blocks (instructor_id, date, time) VALUES (?, ?, ?)').bind(inst.id, date, time).run();
-		return { ok: time === '*' ? 'Dia bloqueado. Ninguém consegue marcar nele.' : `Horário das ${time} bloqueado.` };
+		const db = getDB();
+		await db.prepare('INSERT OR IGNORE INTO blocks (instructor_id, date, time) VALUES (?, ?, ?)').bind(inst.id, date, time).run();
+		if (time !== '*') return { ok: `Horário das ${time} bloqueado.` };
+		// Bloquear não desmarca nada: avisa se já havia aula marcada no dia.
+		const row = await db
+			.prepare(`SELECT COUNT(*) AS n FROM lessons WHERE instructor_id = ? AND date = ? AND status = 'scheduled'`)
+			.bind(inst.id, date)
+			.first<{ n: number }>();
+		const n = row?.n ?? 0;
+		if (n)
+			return {
+				ok: 'Dia bloqueado para novos agendamentos.',
+				warn: `Atenção: você já tem ${n === 1 ? '1 aula marcada' : `${n} aulas marcadas`} nesse dia. ${n === 1 ? 'Ela continua valendo' : 'Elas continuam valendo'}. Se não for dar aula, desmarque e avise ${n === 1 ? 'o aluno' : 'os alunos'}.`
+			};
+		return { ok: 'Dia bloqueado. Ninguém consegue marcar nele.' };
 	},
 	liberar: async ({ request, locals }) => {
 		const inst = requireInstructor(locals);
