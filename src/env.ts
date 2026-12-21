@@ -8,9 +8,12 @@ export const variables = defineEnvVars({
 		schema: optional
 	},
 	EMAIL_FROM: {
-		description:
-			'Remetente dos e-mails. Até o domínio ser verificado no Resend, use o padrão (onboarding@resend.dev), que só entrega para o e-mail da sua conta Resend.',
-		schema: (v) => v || 'Rumo Instrutor <onboarding@resend.dev>'
+		description: 'Remetente dos e-mails (o domínio precisa estar verificado no Resend).',
+		schema: (v) => v || 'Rumo Instrutor <acesso@rumoinstrutor.com.br>'
+	},
+	EMAIL_REPLY_TO: {
+		description: 'Para onde vão as respostas aos e-mails do Rumo.',
+		schema: (v) => v || 'contato@rumoinstrutor.com.br'
 	},
 	SHOW_LOGIN_CODE: {
 		description: 'Se "1", mostra o código de acesso na tela. Use só em ambiente de teste.',
