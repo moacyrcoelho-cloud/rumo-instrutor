@@ -39,6 +39,7 @@
 		<li>Grátis para sempre com até 6 alunos ativos. Aluno ativo é quem teve ou tem aula marcada nos últimos 30 dias.</li>
 		<li>A partir do 7º aluno ativo, R$ 29 por mês.</li>
 		<li>Instrutor que ainda está se credenciando no Detran usa grátis, sem limite de alunos, durante o credenciamento.</li>
+		<li><b>Plano fundador:</b> vale só para quem entrou por convite, em até 5 vagas. O fundador usa grátis e sem limite de alunos enquanto cumpre os combinados mostrados no convite: dar aulas a alunos de verdade pelo app, 30 dias de uso, uma conversa de feedback e um depoimento sincero. Cumpridos os quatro, o plano fica grátis enquanto o Rumo Instrutor existir. Ele é pessoal e não passa para outra pessoa. Se os combinados não forem cumpridos, a conta continua funcionando nas regras normais acima.</li>
 		<li>Não há fidelidade nem multa: você pode parar de pagar quando quiser e voltar ao plano grátis.</li>
 		<li>Vamos avisar com pelo menos 30 dias de antecedência antes de começar qualquer cobrança ou mudar o preço.</li>
 	</ul>

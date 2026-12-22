@@ -22,6 +22,7 @@
 		<li>Informações da página pública: foto, apresentação, carro, número de credenciamento, anos de experiência e número de alunos aprovados.</li>
 		<li>Chave Pix e o nome e a cidade que aparecem no Pix.</li>
 		<li>Pacotes, preços, horários, aulas, pagamentos confirmados, gastos lançados e anotações.</li>
+		<li>No plano fundador: o depoimento que ele escrever e quantas aulas e alunos ele teve no app (só os números, para conferir o uso). O depoimento só é publicado com a autorização dele, que pode ser retirada quando quiser.</li>
 	</ul>
 	<h3>Do aluno e do responsável</h3>
 	<ul>
@@ -31,7 +32,7 @@
 	</ul>
 	<h3>Dados técnicos</h3>
 	<ul>
-		<li>Um cookie de sessão, usado só para manter o instrutor conectado ao painel. Não usamos cookies de publicidade nem ferramentas de rastreamento.</li>
+		<li>Um cookie de sessão, usado só para manter o instrutor conectado ao painel, e um cookie que guarda o convite de fundador por até 1 dia, para quem entra por ele. Não usamos cookies de publicidade nem ferramentas de rastreamento.</li>
 		<li>Nosso provedor de hospedagem registra dados técnicos de acesso, como endereço IP, data e hora, para segurança e pelo prazo que a lei exigir.</li>
 	</ul>
 	<p><b>Não recebemos o dinheiro das aulas</b> e não temos acesso à conta bancária de ninguém: o Pix vai direto do aluno para o instrutor. Não pedimos CPF, documento ou dados de cartão.</p>

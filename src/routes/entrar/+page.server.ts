@@ -3,6 +3,7 @@ import { SHOW_LOGIN_CODE } from '$app/env/private';
 import { dev } from '$app/env';
 import { getDB } from '#lib/server/db.ts';
 import { allow, createLoginCode, normalizeEmail, startSession, verifyLoginCode } from '#lib/server/auth.ts';
+import { claimFounder, FOUNDER_COOKIE } from '#lib/server/founder.ts';
 import { sendLoginCode } from '#lib/server/email.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -43,6 +44,13 @@ export const actions: Actions = {
 		const inst = await verifyLoginCode(db, email, code);
 		if (!inst) return fail(400, { step: 'codigo', email, error: 'Código errado ou vencido. Confira ou peça outro.' });
 		await startSession(db, cookies, inst.id, url.protocol === 'https:');
+		// Veio pelo convite de fundador: guarda a vaga agora que a conta existe.
+		const invite = cookies.get(FOUNDER_COOKIE);
+		if (invite) {
+			cookies.delete(FOUNDER_COOKIE, { path: '/' });
+			// Sem vaga (ou convite inválido): a página do convite explica. Senão, segue para o painel.
+			if (!(await claimFounder(db, inst, invite))) redirect(303, `/fundador/${encodeURIComponent(invite)}`);
+		}
 		redirect(303, inst.slug ? '/painel' : '/painel/config?novo=1');
 	}
 };
