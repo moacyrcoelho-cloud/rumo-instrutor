@@ -177,5 +177,19 @@ export const MIGRATIONS: string[][] = [
 	[
 		// Aluno confirma, no link dele, que fez a aula (evita discussão sobre aula dada).
 		`ALTER TABLE lessons ADD COLUMN confirmed_at TEXT`
+	],
+	[
+		// Plano fundador: quem ocupa uma das vagas, o que já cumpriu e quando virou vitalício.
+		`ALTER TABLE instructors ADD COLUMN founder_at TEXT`,
+		`ALTER TABLE instructors ADD COLUMN founder_talk_at TEXT`,
+		`ALTER TABLE instructors ADD COLUMN founder_quote TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE instructors ADD COLUMN founder_quote_public INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE instructors ADD COLUMN founder_lifetime_at TEXT`,
+		// Dono do Rumo: a conta mais antiga. Até 21/12/2026 o código de acesso só chegava ao e-mail dele.
+		`ALTER TABLE instructors ADD COLUMN is_owner INTEGER NOT NULL DEFAULT 0`,
+		`UPDATE instructors SET is_owner = 1 WHERE id = (SELECT id FROM instructors ORDER BY created_at, rowid LIMIT 1)`,
+		// Código do link de convite, sorteado aqui para não ficar escrito no código-fonte.
+		`CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+		`INSERT INTO settings (key, value) VALUES ('founder_code', lower(hex(randomblob(5))))`
 	]
 ];

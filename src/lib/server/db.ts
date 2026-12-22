@@ -30,6 +30,12 @@ export type Instructor = {
 	credential: string;
 	since_year: number | null;
 	approved: number | null;
+	founder_at: string | null;
+	founder_talk_at: string | null;
+	founder_quote: string;
+	founder_quote_public: number;
+	founder_lifetime_at: string | null;
+	is_owner: number;
 	created_at: string;
 };
 

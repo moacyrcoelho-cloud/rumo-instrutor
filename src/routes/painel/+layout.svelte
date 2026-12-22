@@ -41,7 +41,14 @@
 	</div>
 </header>
 
-{#if data.me.plan === 'trial' && data.me.active !== null}
+{#if data.me.seats}
+	<div class="trial wrap mut">Plano fundador: {data.me.seats.taken} de {data.me.seats.total} vagas ocupadas. <a href="/painel/fundadores">Convidar e acompanhar</a></div>
+{/if}
+{#if data.me.founder === 'vitalicio'}
+	<div class="trial wrap mut">Instrutor fundador: grátis para sempre, sem limite de alunos.</div>
+{:else if data.me.founder}
+	<div class="trial wrap mut">Instrutor fundador: grátis, sem limite de alunos. <a href="/painel/fundador">Ver o que falta para ser vitalício</a></div>
+{:else if data.me.plan === 'trial' && data.me.active !== null}
 	{#if data.me.active <= data.me.free}
 		<div class="trial wrap mut">Plano grátis: {data.me.active} de {data.me.free} alunos ativos.</div>
 	{:else}
